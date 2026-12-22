@@ -16,10 +16,12 @@ vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.8
 vec3 streaks(vec2 p,float k){vec3 c=vec3(0.);for(int l=0;l<3;l++){float fl=float(l),n=70.+50.*fl;float r=length(p),a=(atan(p.y,p.x)/6.2831853+.5)*n;float id=floor(a);float h=h21(vec2(id,fl+3.));
  float z=fract(h*17.+uTime*(1.1+h)*.9-.32*log(r+.02));float w=smoothstep(.5,.0,abs(fract(a)-.5)*(1.4+1.5*h));
  c+=mix(vec3(.5,.7,1.),vec3(1.,.9,.75),h)*w*smoothstep(.55,1.,z)*step(.35,h)*smoothstep(.04,.6,r);}return c*k;}
-vec3 tunnel(vec2 p){float r=length(p)+1e-3,a=atan(p.y,p.x)+.35*sin(uTime*.4+1./r*.3),z=.55/r+uTime*2.1;vec3 q=vec3(cos(a)*1.7,sin(a)*1.7,z);
- float n=fbm(q,5),g=pow(1.-abs(vn(q*vec3(2.2,2.2,.8)+n*3.)*2.-1.),6.);
- vec3 c=mix(vec3(.02,.05,.2),vec3(.5,.16,.05),n)*n*1.5+vec3(.5,.75,1.4)*g*.9+vec3(1.5,.8,.35)*pow(g,3.);
- c*=smoothstep(.0,.35,r)*1.3;c+=mix(vec3(0.),vec3(3.,3.4,4.),uWhite)*exp(-r*r*mix(60.,3.,uWhite));return c;}
+// 두 구멍을 잇는 다리. 잘록한 목을 지나는 동안 공간의 결이 벽을 따라 흐르고, 끝에 건너편 빛이 맺힌다
+vec3 tunnel(vec2 p){p+=.05*vec2(sin(uTime*.7),cos(uTime*.53));float r=length(p)+1e-4,z=.42/r+.9*log(r+.03),f=uTime*2.3,a=atan(p.y,p.x)+.55*sin(z*.35-uTime*.5)+uTime*.16;vec3 q=vec3(cos(a)*1.5,sin(a)*1.5,z*.75+f*.75);
+ float n=fbm(q*1.15,5),v=pow(1.-abs(vn(q*vec3(2.6,2.6,.6)+n*2.6)*2.-1.),8.),w=pow(1.-abs(vn(q*vec3(6.,6.,1.)+n*4.+9.)*2.-1.),15.);
+ vec3 c=mix(vec3(.012,.02,.09),vec3(.42,.13,.05),smoothstep(.42,.8,n))*(.35+1.7*n*n)+vec3(.35,.6,1.5)*v*n*1.1+vec3(1.9,1.25,.6)*w*n*1.3;
+ float px=.0022/r,m=abs(sin(a*14.))/(14.*px),k=(z+f)*2.2,l=abs(sin(k*3.1416))/(3.1416*2.2*max(.42/r,1.)*px+1e-4);c+=vec3(1.2,.8,.4)*(exp(-m*m*.5)*.32+exp(-l*l*.5)*.26)*smoothstep(.03,.2,r)*smoothstep(.95,.3,r);
+ c*=smoothstep(.02,.34,r)*1.25;float R=mix(.012,.62,uWhite*uWhite);c+=mix(vec3(1.1,1.5,2.4),vec3(2.2,2.5,3.),uWhite)*(exp(-r*r/(R*R))*mix(.8,3.4,uWhite)+exp(-pow((r-R*1.5)/(R*.16+.004),2.))*.8+exp(-pow((r-R*1.95)/(R*.07+.003),2.))*.4);return c;}
 vec3 plasma(float k){return vec3(.55,.05,.008)*smoothstep(.02,.4,k)+vec3(.8,.26,.03)*smoothstep(.3,.72,k)*.9+vec3(1.1,.8,.42)*smoothstep(.66,1.05,k)*1.3+vec3(.8,1.,1.7)*smoothstep(1.,1.45,k)*2.4;}
 // 갓 태어난 우주. 공간이 늘어나는 만큼 무늬가 커지고 식으면서 흰빛에서 붉은빛으로, 마침내 어둠으로 간다
 vec3 bang(vec2 p,float t){float r=length(p)+1e-4,R=2.6*(1.-exp(-t*2.6)),tt=t*.35;vec2 q=p/(1.+t*.5)*8.;

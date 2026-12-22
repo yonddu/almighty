@@ -1,8 +1,8 @@
 // 분자보다 작은 단계들. 전자, 핵자, 쿼크, 그리고 시공간의 거품.
 import * as THREE from 'three';
+import { V, C, rnd, smooth } from './stages.js';
 const { sin, cos, PI, max, min, abs, hypot, random, exp, floor, sqrt } = Math;
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = c => new THREE.Color(c), rnd = (a = 1) => (random() * 2 - 1) * a, Z1 = V(0, 0, 1);
-const smooth = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const Z1 = V(0, 0, 1);
 const t1 = V(), t2 = V(), t3 = V(), t4 = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
 const TILT = new THREE.Euler(-.42, .5, .1);
 

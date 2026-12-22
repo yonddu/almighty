@@ -7,7 +7,7 @@ import { makeHole } from './gfx/hole.js';
 import { GROUP } from './species.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
-const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), c1 = new THREE.Color(), c2 = new THREE.Color();
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), c1 = new THREE.Color(), c2 = new THREE.Color();
 const moonGeo = new THREE.SphereGeometry(1, 28, 20);
 const TN = 150;
 
@@ -150,11 +150,13 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
   W.addHole = (pos, white) => {
     const same = W.holes.filter(h => h.white === white && !h.core); if (same.length >= 2) dropHole(same[0]);
     const g = makeHole(sky.userData.cube.texture, white, steps); g.position.copy(pos); scene.add(g);
-    const h = { white, pos: pos.clone(), g, u: g.userData.u, gm: white ? -26 : 34, rs: .02, R: white ? .8 : .95, ko: white ? '화이트홀' : '블랙홀', hole: true, ate: 0 };
+    const h = { white, pos: pos.clone(), g, u: g.userData.u, gm: white ? 24 : 34, rs: .02, R: white ? .8 : .95, ko: white ? '화이트홀' : '블랙홀', hole: true, ate: 0 };
     h.u.uC.value = h.pos; W.holes.push(h); fx.wave(pos, 16, white ? [.7, .9, 1.4] : [1.2, .6, .25], 2.2); fx.burst(pos, { n: 700, speed: white ? 12 : 5, life: 2.4, size: .16, col: white ? [.7, .9, 1.5] : [1.3, .6, .2], flat: .9, r: white ? .2 : 5 }); return h;
   };
   function dropHole(h) { scene.remove(h.g); h.g.material.dispose(); W.holes = W.holes.filter(x => x !== h); on('gone', h); }
   W.evaporate = h => { h.evap = 1; };
+  // 화이트홀은 바깥에서 들어온 빛과 물질이 지평선 앞에 조금만 쌓여도 블랙홀로 무너진다
+  W.turn = h => { const p = h.pos.clone(), rs = h.rs; dropHole(h); const n = W.addHole(p, false); n.rs = rs * .6; fx.burst(p, { n: 1600, speed: -7, life: 1.5, size: .16, col: [1.4, 1.1, .7], mix: [.7, .95, 1.6], r: 11, flat: .5 }); fx.wave(p, 18, [1.3, 1.1, .8], 1.4); return n; };
   // 초신성이 남긴 한가운데의 블랙홀. 별의 중력을 그대로 물려받는다
   W.core = want => { const has = W.holes.find(h => h.core); if (want && !has) { const h = W.addHole(new THREE.Vector3(), false); h.core = true; h.gm = 0; h.R = 1.5; h.ko = W.uni.star + ' 블랙홀'; } else if (!want && has) dropHole(has); };
   W.impact = (target, r, cb) => { const a = Math.random() * 6.28; W.strike = { target, r, cb, t: 0, off: new THREE.Vector3(Math.cos(a), .25, Math.sin(a)).multiplyScalar(target.r * 14), g: null };
@@ -163,7 +165,7 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
   // --- 적분 ---
   function acc(p, out, self) {
     const r2 = p.x * p.x + p.z * p.z, d = Math.sqrt(r2 + .2); out.set(p.x, 0, p.z).multiplyScalar(-W.gm / (d * d * d));
-    for (const h of W.holes) { const x = h.pos.x - p.x, z = h.pos.z - p.z, q = Math.sqrt(x * x + z * z + .5); const k = h.gm * Math.min(1, h.rs / h.R) / (q * q * q); out.x += x * k; out.z += z * k; }
+    for (const h of W.holes) { const x = h.pos.x - p.x, z = h.pos.z - p.z, q = Math.sqrt(x * x + z * z + .5); let k = h.gm * Math.min(1, h.rs / h.R) / (q * q * q); if (h.white) k *= Math.max(1 - Math.pow(3.6 * h.rs / q, 4), -5); out.x += x * k; out.z += z * k; }
     for (const b of W.bodies) { if (b === self || b.mass < .02) continue; const x = b.pos.x - p.x, z = b.pos.z - p.z, q = Math.sqrt(x * x + z * z + b.r * b.r); const k = b.mass * 1.6 / (q * q * q); out.x += x * k; out.z += z * k; }
     return out;
   }
@@ -215,7 +217,8 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
     }
     for (const o of [...W.holes]) { if (o.evap) { o.R -= dt * .55; fx.burst(o.pos, { n: 14, speed: 8, life: 1.2, size: .1, col: [1, 1, 1.4], r: o.rs }); if (o.R < .06) { fx.wave(o.pos, 22, [1.4, 1.4, 1.6], 1.6); fx.burst(o.pos, { n: 1200, speed: 18, life: 2, size: .16, col: [1.3, 1.3, 1.6] }); dropHole(o); on('evap', o); continue; } }
       o.rs = lerp(o.rs, o.R, 1 - Math.exp(-dt * (o.evap ? 9 : 2.2))); o.g.position.copy(o.pos); o.g.scale.setScalar(o.rs * 14.2); o.u.uRs.value = o.rs; o.u.uTime.value = t;
-      if (o.white && Math.random() < dt * 40) { const a = Math.random() * 6.28; v1.set(Math.cos(a), 0, Math.sin(a)); fx.emit(v2.copy(o.pos).addScaledVector(v1, o.rs), v1.clone().multiplyScalar(9).setY((Math.random() - .5) * 5), [.6, .85, 1.5], 2.4, .14); } }
+      if (o.white) for (let i = dt * 120 * W.slow; i > 0; i--) if (Math.random() < i) { // 솟는 물질: 대부분은 원반을 따라 풀려 나가고 일부는 위아래로 뿜는다
+        const a = Math.random() * 6.28, up = Math.random() < .28 ? Math.sign(Math.random() - .5) : 0, w = Math.random(); v1.set(Math.cos(a), 0, Math.sin(a)); v2.copy(o.pos).addScaledVector(v1, up ? o.rs * .25 : o.rs * 1.1); if (up) v2.y += up * o.rs; v1.multiplyScalar(up ? .8 : 6 + 5 * w); v1.y = up ? up * (9 + 8 * w) : (Math.random() - .5) * 2.4; if (!up) { v3.set(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(-3.4); v1.add(v3); } fx.emit(v2, v1.clone(), w > .82 ? [1.7, 1.2, .6] : [.55, .85, 1.6], 1.6 + w * 1.3, .07 + .1 * w); } }
     const su = sun.userData; su.u.uTime.value = t; const cr = W.crunch, sR = Math.max(lerp(W.sunR, 1.1, cr) * W.glow, .02); su.u.uR.value = sR; su.u.uPow.value = lerp(W.sunPow, 2.4, cr * cr) * Math.min(1, W.glow) * (1 + W.flare * 3); if (cr) { su.u.uHot.value.lerp(c2.setRGB(1, 1, 1), cr * .1); su.u.uCol.value.lerp(c2.setRGB(1, .8, .5), cr * .1); } su.ball.scale.setScalar(sR); su.look?.(t, W, sR); sun.updateMatrixWorld(true);
     c1.copy(su.u.uHot.value).lerp(c2.setRGB(1, 1, 1), .35); const br = Math.min(1, W.glow) * lerp(W.sunPow, 1.2, cr) * (W.sunR > 6 ? 1.35 : 1) * (W.sunR < 1 && W.uni.type !== 'pulsar' ? .5 : 1); SUN.col.copy(c1).multiplyScalar(br * 1.85);
   };

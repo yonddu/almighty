@@ -35,15 +35,15 @@ const store = () => { try { localStorage.setItem('almighty', JSON.stringify({ la
 
 // --- 화면 알림 ---
 let toastT, lawT; const lawQ = [];
-function toast(s, ms = 2600) { if (mode === 'bang' || mode === 'hop') return; const e = $('toast'); e.textContent = s; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), ms); }
+function toast(s, ms = 2600) { if (mode === 'bang' || mode === 'hop' || mode === 'dive') return; const e = $('toast'); e.textContent = s; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), ms); }
 function law(k) { if (laws.has(k)) return; laws.add(k); store(); lawQ.push(k); if (lawQ.length === 1) nextLaw(); }
-function nextLaw() { const k = lawQ[0]; if (!k) return; const e = $('law'); e.children[0].textContent = LAWS[k][0]; e.children[1].textContent = LAWS[k][1]; e.classList.add('on'); audio.play('law'); clearTimeout(lawT); lawT = setTimeout(() => { e.classList.remove('on'); setTimeout(() => { lawQ.shift(); nextLaw(); }, 600); }, 5200); }
+function nextLaw() { const k = lawQ[0]; if (!k || mode === 'dive') return; const e = $('law'); e.children[0].textContent = LAWS[k][0]; e.children[1].textContent = LAWS[k][1]; e.classList.add('on'); audio.play('law'); clearTimeout(lawT); lawT = setTimeout(() => { e.classList.remove('on'); setTimeout(() => { lawQ.shift(); nextLaw(); }, 600); }, 5200); }
 
 // --- 무대 ---
 const canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = true;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .05, 3000), ray = new THREE.Raycaster();
-let slowmo = 0, open = 0, W, H, dpr = Math.min(devicePixelRatio || 1, LOW ? 1.5 : 1.75), dpr0 = 0, post, sky, sun, disk, giant, fx, world, life, micro, ready = false;
+let hasten = false, slowmo = 0, open = 0, W, H, dpr = Math.min(devicePixelRatio || 1, LOW ? 1.5 : 1.75), dpr0 = 0, post, sky, sun, disk, giant, fx, world, life, micro, ready = false;
 let time = 0, shake = 0, flash = 0, playing = false, speed = 1 / 16, tool = 'hand', mode = 'title', sel = null, mergeA = null, seq = null, endT = 0, nebula = null;
 const cam = { t: V(0, 14, 0), dist: 190, yaw: .3, pitch: .6, want: null, zoom: 1 }, G = { pos: V(0, -50, -58), s: 68, a: 1, fade: 1, key: '', hr: V(.42, 1.02, .42), hl: V(-.42, 1.08, .42), reach: 0, target: V(), pow: 1 };
 const v1 = V(), v2 = V(), v3 = V(), plane = new THREE.Plane(V(0, 1, 0), 0), ndc = new THREE.Vector2();
@@ -122,13 +122,13 @@ $('p-close').onclick = unfocus;
 const act = (k, ic, n, c = '') => `<button data-a="${k}" class="${c}">${icon(ic)}<span>${n}</span></button>`;
 function openPanel(b) {
   $('panel').hidden = false; $('p-name').textContent = b.ko; $('p-meters').hidden = !!b.hole;
-  if (b.hole) { $('p-tag').textContent = b.white ? '들어갈 수는 없고 나올 수만 있는 하늘의 샘' : `지금까지 ${b.ate}개의 천체를 삼켰습니다`; $('p-acts').innerHTML = b.white ? act('ride', 'white', '분출을 타고 날아가기', 'main') + act('close', 'close', '화이트홀 닫기', 'wide') : act('dive', 'hole', '뛰어들기', 'main') + act('evap', 'hot', '증발시키기', 'wide'); return; }
+  if (b.hole) { $('p-tag').textContent = b.white ? '들어갈 수는 없고 나올 수만 있는 하늘의 샘' : `지금까지 ${b.ate}개의 천체를 삼켰습니다`; $('p-acts').innerHTML = b.white ? act('ride', 'white', '분출을 타고 날아가기', 'main') + act('knock', 'hole', '들어가 보기', 'wide') + act('pour', 'hot', '빛을 부어 무너뜨리기', 'wide') + act('close', 'close', '화이트홀 닫기', 'wide') : act('dive', 'hole', '뛰어들기', 'main') + act('evap', 'hot', '증발시키기', 'wide'); return; }
   $('p-tag').textContent = b.merged ? '거인이 빚은 새로운 세계' : b.d.tag; $('p-meters').innerHTML = [['water', '물', '#4da3ff'], ['air', '대기', '#bfe0ff'], ['heat', '온도', '#ff8a3a'], ['life', '생명', '#8be05a']].map(([k, n, c]) => `<div>${n}<b data-m="${k}" style="--c:${c}"></b></div>`).join('');
   const c = world.creature(b); $('p-acts').innerHTML = act('water', 'water', '물 붓기') + act('air', 'air', '대기 불기') + act('hot', 'hot', '데우기') + act('cold', 'cold', '식히기') + (c ? `<div id="p-life" role="group" aria-label="변신할 생물">${world.species(b).map(x => `<button data-a="body" data-sp="${x}"><img alt="" src="${life.portrait(x)}"><span>${CREATURES[x]}</span></button>`).join('')}</div>` : `<button class="none" data-a="body" aria-disabled="true">${icon('body')}<span>생명이 자라면 그 생물로 변신할 수 있습니다</span></button>`) + (c ? act('deep', 'deep', '원자 속까지 들어가기', 'full') : '') + act('seed', 'seed', '생명 심기') + act('moon', 'moon', '위성 달기') + act('crush', 'crush', '압축하기', 'bad') + act('smash', 'smash', '파괴하기', 'bad'); sel._c = c;
 }
 $('p-acts').onclick = e => {
   const q = e.target.closest('button'), k = q?.dataset.a, b = sel; if (!k || !b) return; audio.start();
-  if (b.hole) { if (k === 'dive') dive(b); if (k === 'ride') rideOut(b); if (k === 'evap' || k === 'close') { world.evaporate(b); unfocus(); } return; }
+  if (b.hole) { if (k === 'dive') dive(b); if (k === 'ride') rideOut(b); if (k === 'knock') knock(b); if (k === 'pour') { const h = world.turn(b); flash = 1.4; shake = 1; slowmo = .6; audio.play('burst'); audio.play('hole'); law('eardley'); focus(h); toast('쏟아부은 빛이 지평선 앞에 쌓여 블랙홀로 무너졌습니다', 4200); } if (k === 'evap' || k === 'close') { world.evaporate(b); unfocus(); } return; }
   G.reach = 1; const m = b.mod, r = b.r, near = (col, o) => fx.burst(b.pos, { n: 320, speed: 1.6 * r, life: 2.2, size: .05 * r, col, r: r * 1.25, base: b.vel, ...o });
   if (k === 'water') { m.water += .24; m.cloud += .12; near([.3, .7, 1.5]); audio.play('moon'); if (world.eco(b).heat > .88) toast('너무 뜨거워 물이 바로 증발합니다'); }
   if (k === 'air') { m.air += .28; m.cloud += .16; near([.9, 1, 1.3], { flat: .5 }); audio.play('flick'); }
@@ -156,11 +156,41 @@ function warpTo(b, silent) {
     if (t < 2.4) { cam.look = dir; $('w-beta').textContent = `광속의 ${(99.99 * (1 - Math.pow(1 - s, 3))).toFixed(2)}%`; $('w-text').textContent = '별빛이 앞으로 몰려듭니다'; } else if (!done) { done = true; flash = .9; cam.look = null; if (b.alive !== false) { focus(b); body.classList.add('focus'); } else { mode = 'sys'; } camSnap(); $('w-text').textContent = `행성의 시계로 ${mm}, 거인의 시계로 ${os}`; law('doppler'); } },
     () => { WARP.uBeta.value = 0; post.u.uWarp.value = 0; camera.fov = 50; camera.updateProjectionMatrix(); $('warp').hidden = true; body.classList.remove('quiet'); law('gamma'); });
 }
+// 시간과 값의 짝을 되돌아가지 않는 매끄러운 곡선으로 잇는다
+const curve = K => { const n = K.length - 1, d = [], m = []; for (let i = 0; i < n; i++) d.push((K[i + 1][1] - K[i][1]) / (K[i + 1][0] - K[i][0])); for (let i = 0; i <= n; i++) m.push(!i ? d[0] : i === n ? d[n - 1] : d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i])); return t => { let i = 0; while (i < n - 1 && t > K[i + 1][0]) i++; const h = K[i + 1][0] - K[i][0], x = clamp((t - K[i][0]) / h), y = 1 - x; return K[i][1] * (1 + 2 * x) * y * y + h * m[i] * x * y * y + K[i + 1][1] * x * x * (3 - 2 * x) - h * m[i + 1] * x * x * y; }; }, ln = Math.log, sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+// 지평선 안에서 어둠의 가장자리가 놓이는 각. 빛의 고리를 스치는 빛이 이 각으로 들어온다
+const brink = r => { let a = Math.PI / 2, b = Math.PI; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (2.598 * (1 + Math.cos(m) / Math.sqrt(r)) / r > Math.sin(m)) a = m; else b = m; } return a; };
+const rest = () => { camera.up.set(0, 1, 0); cam.look = null; camera.fov = 50; camera.updateProjectionMatrix(); };
+// 구멍 둘레의 눈: 거리는 지평선 반지름의 배수, tilt 는 중심에서 하늘 쪽으로 고개를 든 각, turn 은 바깥에서 중심 쪽으로 돌아선 각
+function eye(h, r, { t0, k = 1, tilt = 0, turn = -1, fov = 50, fall = 0, full = 1, mem = 0 }) {
+  const U = h.u, c = Math.cos(cam.p), e = v1.set(Math.sin(cam.yaw) * c, Math.sin(cam.p), Math.cos(cam.yaw) * c), up = v2.set(0, 1, 0).addScaledVector(e, -e.y).normalize(); cam.t.copy(t0 ?? h.pos).lerp(h.pos, k); cam.dist = r * h.rs;
+  if (tilt > .001) { cam.look = (cam.look ?? V()).copy(e).multiplyScalar(-Math.cos(tilt)).addScaledVector(up, Math.sin(tilt)); camera.up.copy(up).multiplyScalar(Math.cos(tilt)).addScaledVector(e, Math.sin(tilt)); }
+  else { camera.up.set(0, 1, 0); if (turn >= 0 && turn < 3.14) { const s = v3.set(0, 1, 0).cross(e).normalize(); cam.look = (cam.look ?? V()).copy(e).multiplyScalar(Math.cos(turn)).addScaledVector(s, Math.sin(turn)); } else cam.look = null; }
+  camera.fov = 50 + (fov - 50) * (camera.aspect > 1 ? .72 : 1); camera.updateProjectionMatrix(); U.uFall.value = fall; U.uDive.value = full; U.uMem.value = mem; U.uEdge.value = r < 1 ? brink(r) : 1.6; U.uSun.value.set(-h.pos.x, -h.pos.y, -h.pos.z, 0).normalize().w = h.core ? 0 : full * clamp(world.sunPow * world.glow); h.g.renderOrder = full > .01 ? 60 : 9; h.g.material.depthTest = full < .01;
+}
+const hush = () => { body.classList.add('quiet'); body.classList.remove('focus'); $('panel').hidden = true; $('toast').classList.remove('on'); $('law').classList.remove('on'); clearTimeout(lawT); $('warp').hidden = false; hasten = false; mode = 'dive'; }, surface = o => { rest(); $('warp').hidden = true; body.classList.remove('quiet'); focus(o); camSnap(); nextLaw(); };
+const steps = (L, t, s) => { while (s.n < L.length && t >= L[s.n][0]) L[s.n++][1](); }, IN = 12.1, OUT = 14.3;
+// 블랙홀로 떨어져 지평선을 넘고, 다리를 지나 화이트홀로 나온다
+let dives = 0;
 function dive(h) {
-  let w = world.holes.find(x => x.white), sw = false; body.classList.add('quiet'); audio.play('worm'); law('horizon'); mode = 'dive'; const d0 = cam.dist;
-  play(6.2, (k, t) => { if (t < 1.9) { cam.t.copy(h.pos); cam.dist = d0 * Math.pow(1 - t / 1.92, 1.5) + .4; cam.yaw += .02; post.u.uTunnel.value = clamp((t - 1.35) / .5); } else { post.u.uTunnel.value = 1; post.u.uWhite.value = clamp((t - 3.4) / 1.6); }
-    if (t > 5 && !sw) { sw = true; flash = 1.4; audio.play('white'); if (!w || !world.holes.includes(w)) { const a = Math.atan2(h.pos.z, h.pos.x) + 2.4; w = world.addHole(V(Math.cos(a) * 32, 0, Math.sin(a) * 32), true); } focus(w); camSnap(); } if (sw) post.u.uTunnel.value = clamp((5.5 - t) / .5); },
-    () => { post.u.uTunnel.value = post.u.uWhite.value = 0; body.classList.remove('quiet'); law('worm'); law('white'); toast('블랙홀로 들어가 화이트홀로 나왔습니다', 3600); });
+  let w; const at = { n: 0 }, far = camera.aspect < 1 ? 1.55 * 17 : 1.55 * 11, drop = camera.aspect < 1 ? 1.55 * 1.6 : 0, t0 = cam.t.clone(), end = V(), y0 = cam.yaw; let yaw = y0;
+  hush(); audio.play('fall'); law('horizon'); say(h.ko, dives++ ? '화면을 누르고 있으면 빨라집니다' : '별빛이 휘어 고리가 됩니다');
+  const R = curve([[0, ln(cam.dist / h.rs)], [1.5, ln(10)], [3.2, ln(4.4)], [5, ln(2.3)], [6.7, ln(1.35)], [7.9, 0], [9.1, ln(.6)], [10.3, ln(.22)], [11.3, ln(.05)], [IN, ln(.006)]]), P = curve([[0, cam.p], [1.8, .33], [4.2, .12], [6.4, .2], [8, .3], [IN, .3]]), T = curve([[0, 0], [6.6, 0], [7.9, .5], [9.2, 1.2], [10.4, 1.571], [IN, 1.571]]), F = curve([[0, 50], [2.5, 60], [5, 82], [7.9, 100], [IN, 106]]);
+  const R2 = curve([[OUT, ln(.3)], [15.4, 0], [16.5, ln(1.9)], [17.7, ln(5)], [19.6, ln(far)]]), F2 = curve([[OUT, 108], [15.4, 102], [17, 74], [18.9, 50], [20, 50]]), TT = curve([[OUT, 0], [16.1, 0], [17.9, 3.1416], [20, 3.1416]]);
+  const L = [[IN + .5, () => { h.g.visible = false; }], [4.25, () => say('안정된 궤도의 끝', '여기서부터는 나선을 그리며 떨어집니다')], [6.2, () => say('빛의 고리', '빛조차 원을 그리며 맴도는 거리입니다')], [7.8, () => { say('사건의 지평선', '넘었습니다. 이제 빛도 돌아갈 수 없습니다'); audio.play('cross'); audio.muffle(1); navigator.vibrate?.([30, 70, 120]); }], [9.7, () => say('지평선 안쪽', '모든 길이 중심으로만 납니다. 하늘이 한 줄의 빛으로 눌립니다')], [11.7, () => audio.play('burst')],
+    [IN - .12, () => { flash = 3; say('안쪽 지평선', '바깥에서 흐를 모든 시간이 한순간에 쏟아집니다'); w = world.holes.find(x => x.white && !x.evap); if (!w) { const a = Math.atan2(h.pos.z, h.pos.x) + 2.4; w = world.addHole(V(Math.cos(a) * 32, 0, Math.sin(a) * 32), true); } w.stay = 1; }],
+    [IN + .9, () => { say('아인슈타인-로젠 다리', '방정식 속에만 있는 길을 지납니다'); law('worm'); }], [OUT, () => { h.g.visible = true; eye(h, 20, { full: 0 }); audio.muffle(0); audio.play('gush'); say('화이트홀 안', '여기서는 모든 길이 바깥으로만 납니다'); }], [15.6, () => { flash = .8; audio.play('white'); navigator.vibrate?.(60); say('화이트홀의 지평선', '새 하늘이 한 점에서 활짝 열립니다'); law('white'); }], [18, () => say('화이트홀', '한 번 나오면 다시 들어갈 수 없습니다')]].sort((a, b) => a[0] - b[0]);
+  play(20, (k, t, dt) => {
+    steps(L, t, at); const u = post.u; u.uTunnel.value = sm(IN - .02, IN + .3, t) * (1 - sm(OUT, OUT + .5, t)); u.uWhite.value = sm(IN + .7, OUT + .1, t);
+    if (t < IN + .4) { const r = Math.exp(R(t)); yaw += dt * (.05 + 1.05 * Math.exp(-(((ln(r) - ln(2.6)) / .75) ** 2))); cam.yaw = yaw; cam.p = P(t); eye(h, r, { t0, k: sm(0, 1.4, t), tilt: T(t), fov: F(t), fall: sm(.3, 2.8, t), full: sm(0, 1.2, t), mem: sm(3.6, 6.8, t) }); if (t > 11.7 && t < IN) flash = Math.max(flash, 1.6 * ((t - 11.7) / .4) ** 3); }
+    else if (t >= OUT && w) { const r = Math.exp(R2(t)), g = sm(17.9, 19.5, t); cam.yaw = 1.05; cam.p = cam.pitch = .2; end.copy(w.pos).setY(w.pos.y - drop * w.rs); eye(w, r, { t0: end, k: 1 - g, turn: TT(t), fov: F2(t), fall: -(1 - sm(16.6, 18.7, t)), full: 1 - sm(17.9, 19.4, t) }); }
+  }, () => { w.stay = 0; post.u.uTunnel.value = post.u.uWhite.value = 0; eye(h, 20, { full: 0 }); eye(w, far, { full: 0 }); surface(w); });
+}
+// 화이트홀로는 들어갈 수 없다. 다가갈수록 빛이 푸르고 거세지다가 되밀려 난다
+function knock(h) {
+  const at = { n: 0 }, r0 = cam.dist / h.rs, t0 = cam.t.clone(); hush(); audio.play('fall'); say('화이트홀로', '다가갈수록 쏟아지는 빛이 푸르고 거세집니다');
+  const R = curve([[0, ln(r0)], [2.2, ln(7)], [4.2, ln(3)], [5.6, ln(2.35)], [6.3, ln(2.2)], [6.9, ln(5)], [8.6, ln(r0)]]), F = curve([[0, 50], [4.2, 84], [6.3, 96], [7.2, 70], [8.4, 50], [9, 50]]), L = [[6.25, () => { flash = 2.2; shake = 1.5; audio.play('boom'); audio.play('white'); navigator.vibrate?.([40, 40, 160]); say('들어갈 수 없습니다', '지평선이 빛의 빠르기로 밀려 나옵니다'); law('white'); }]];
+  play(8.7, (k, t, dt) => { steps(L, t, at); cam.yaw += dt * .12; flash = Math.max(flash, .5 * sm(3.4, 6.2, t) * (t < 6.3 ? 1 : 0)); eye(h, Math.exp(R(t)), { t0, k: sm(0, 1.4, t) * (1 - sm(7, 8.5, t)), fov: F(t), fall: .6 * sm(.4, 3, t) * (1 - sm(6.2, 7.4, t)), full: sm(0, 1.2, t) * (1 - sm(7.2, 8.5, t)) }); }, () => { eye(h, r0, { full: 0 }); surface(h); });
 }
 function rideOut(h) { const c = world.bodies.filter(b => !b.d.small && !b.dying), b = c[Math.random() * c.length | 0]; if (!b) return toast('날아갈 행성이 남아 있지 않습니다'); audio.play('white'); fx.wave(h.pos, 20, [.7, .9, 1.5]); toast(`${KO(b.ko, '을', '를')} 향해 뿜어져 나갑니다`); warpTo(b); }
 function become(b, c) {
@@ -180,7 +210,7 @@ function descend(b) {
   if (seq || !b || b.hole) return; const c = world.species(b); if (!c.length) return toast('생명이 자라면 그 속까지 들어갈 수 있습니다'); if (world.uni.solar && b.d.home && world.y < -18) return toast('아직 단순한 세포뿐인 시대입니다. 시간을 더 흘려 보세요', 3600);
   const land = x => ENV[x].mode === 'walk' && ENV[x].water, sp = c.filter(x => x !== 'human').find(land) ?? c.find(land) ?? c.find(x => ENV[x].mode === 'walk') ?? c[0]; body.classList.add('quiet'); $('toast').classList.remove('on'); audio.play('warp'); let done = false; const d0 = cam.dist; mode = 'land';
   play(2.2, (k, t) => { if (t < 1.3) { cam.dist = d0 * (1 - .8 * Math.pow(t / 1.3, 2)); flash = Math.pow(t / 1.3, 4) * 2.2; } else if (!done) {
-    done = true; dpr0 = dpr; life.enter(sp, giant, { low: LOW, fly: 1 }); if (!micro) { micro = makeMicro(renderer, { low: LOW }); micro.on = e => { const [a, l] = HEAR[e] ?? []; if (a) audio.play(a); if (l) law(l); if (e === 'snap' || e === 'gamma') flash = .35; }; micro.birth = () => { ascend(); unfocus(); bigbang(born(), true); }; $('m-rail').innerHTML = micro.levels.map((l, i) => `<button data-q="${i}">${l.ko}</button>`).join(''); }
+    done = true; dpr0 = dpr; life.enter(sp, giant, { low: LOW, fly: 1 }); if (!micro) { micro = makeMicro({ low: LOW }); micro.on = e => { const [a, l] = HEAR[e] ?? []; if (a) audio.play(a); if (l) law(l); if (e === 'snap' || e === 'gamma') flash = .35; }; micro.birth = () => { ascend(); unfocus(); bigbang(born(), true); }; $('m-rail').innerHTML = micro.levels.map((l, i) => `<button data-q="${i}">${l.ko}</button>`).join(''); }
     micro.enter(0); micro.to = .3; stage = -1; mode = 'micro'; lifeBody = b; $('micro').hidden = false; $('m-hint').style.opacity = 1; setTimeout(() => $('m-hint').style.opacity = 0, 8000); prayers.splice(0).forEach(p => p.el.remove()); view(); resize(); } }, () => { });
 }
 // 물 위에서는 땅의 장면을, 물속부터는 작은 세계를 그린다
@@ -259,7 +289,7 @@ const ptr = new Map(); let grab = null, moved = 0, downT = 0, pinch = 0, stick =
 const aim = (x, y, out) => { ndc.set(x / W * 2 - 1, 1 - y / H * 2); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, out); };
 function pick(x, y) { let best = null, bd = 1e9; const k = H / (2 * Math.tan(camera.fov * Math.PI / 360)); for (const o of [...world.bodies, ...world.holes]) { if (o.dying) continue; v1.copy(o.pos); const d = v1.distanceTo(camera.position); v1.project(camera); if (v1.z > 1) continue; const s = Math.hypot((v1.x * .5 + .5) * W - x, (-v1.y * .5 + .5) * H - y), r = Math.max(o.hole ? 30 : 27, (o.hole ? o.rs * 4 : o.r) * k / d * 1.15); if (s < r && s / r < bd) { bd = s / r; best = o; } } return best; }
 canvas.addEventListener('pointerdown', e => {
-  if (!ready) return; audio.start(); if (mode === 'bang') return skip(); try { canvas.setPointerCapture(e.pointerId); } catch { } ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; downT = performance.now();
+  if (!ready) return; audio.start(); if (mode === 'bang') return skip(); if (mode === 'dive') { hasten = true; return; } try { canvas.setPointerCapture(e.pointerId); } catch { } ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; downT = performance.now();
   if (mode === 'life') { if (ptr.size === 2 && !stick) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); return; } if (!stick && e.clientX < W * .5 && e.pointerType !== 'mouse') { stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; const s = $('stick'); s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.style.opacity = 1; s.firstChild.style.transform = ''; } return; }
   if (ptr.size === 2) { drop(true); const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); return; }
   if (mode === 'sys' && tool === 'hand') { const o = pick(e.clientX, e.clientY); if (o && !o.hole) { const p = aim(e.clientX, e.clientY, V()); if (p) { grab = { b: o, v: V(), from: p, v0: o.vel.clone(), live: false }; } } }
@@ -279,7 +309,7 @@ function drop(cancel) {
   else { b.vel.copy(g.v); audio.play('flick'); fx.burst(b.pos, { n: 260, speed: 3, life: 1.4, size: .1 * Math.sqrt(b.r), col: [1.4, .9, .4], r: b.r, base: b.vel.clone().multiplyScalar(-.4) }); fx.wave(b.pos, 3 + b.r * 2, [1.2, .8, .4], .8); setTimeout(() => law('kepler'), 1800); }
 }
 const up = e => {
-  if (!ptr.delete(e.pointerId)) return; pinch = 0; if (stick?.id === e.pointerId) { stick = null; joy.x = joy.y = 0; $('stick').style.opacity = 0; }
+  hasten = false;   if (!ptr.delete(e.pointerId)) return; pinch = 0; if (stick?.id === e.pointerId) { stick = null; joy.x = joy.y = 0; $('stick').style.opacity = 0; }
   const tap = moved < 10 && performance.now() - downT < 450; if (grab?.live) { drop(); return; } grab = null; if (tap && mode === 'life' && e.type === 'pointerup') { const c = life.pick(e.clientX, e.clientY, W, H); if (c) { life.setHero(c); flash = .5; audio.play('life'); } return; } if (!tap || e.type === 'pointercancel' || (mode !== 'sys' && mode !== 'focus')) return; tapAt(e.clientX, e.clientY);
 };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
@@ -294,8 +324,8 @@ function tapAt(x, y) {
 }
 function zoom(k) { if (mode === 'micro') { if (micro.zoom(k) < -.12) ascend(); return; } if (mode === 'focus' && k < 1 && cam.zoom <= .43 && !sel.hole && (pull += 1 - k) > .22) { pull = 0; return descend(sel); } if (mode === 'life') { if (life.zoom(k)) $('l-exit').click(); return; } cam.zoom = clamp(cam.zoom * k, mode === 'focus' ? .42 : .3, mode === 'focus' ? 2.2 : 1.9); if (mode === 'focus' && cam.zoom >= 2.2) unfocus(); }
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (ready) zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
-addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'Escape') { if (!$('codex').hidden) $('codex').hidden = true; else if (!$('cosmos').hidden) $('cosmos').hidden = true; else if (mode === 'life') $('l-exit').click(); else if (mode === 'micro') ascend(); else if (mode === 'focus') unfocus(); } if (e.code === 'Space' && mode === 'sys' && e.target === body) $('b-play').click(); if (e.code === 'Space' && mode === 'life' && !e.repeat) $('l-act').click(); });
-addEventListener('keyup', e => keys[e.code] = 0); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; }); canvas.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('resize', resize);
+addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'Escape') { if (!$('codex').hidden) $('codex').hidden = true; else if (!$('cosmos').hidden) $('cosmos').hidden = true; else if (mode === 'life') $('l-exit').click(); else if (mode === 'micro') ascend(); else if (mode === 'focus') unfocus(); } if (e.code === 'Space' && mode === 'dive') hasten = true; if (e.code === 'Space' && mode === 'sys' && e.target === body) $('b-play').click(); if (e.code === 'Space' && mode === 'life' && !e.repeat) $('l-act').click(); });
+addEventListener('keyup', e => { keys[e.code] = 0; if (e.code === 'Space') hasten = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; }); canvas.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('resize', resize);
 
 // --- 카메라와 거인 ---
 function camGoal() { if (mode === 'focus' && sel) { const r = sel.hole ? sel.rs * 1.55 : sel.scale * (sel.ring ? 1.25 : 1); const port = camera.aspect < 1; return { t: v2.copy(sel.pos).setY(sel.pos.y + (sel.hole ? -r * (port ? 1.6 : 0) : r * (port ? .15 : .95))), d: r * (sel.hole ? (port ? 17 : 11) : port ? 10.4 : 8) * cam.zoom, yaw: cam.yaw + (sel.hole ? 0 : Math.atan2(-sel.pos.x, -sel.pos.z)) }; } return { t: v2.set(0, camera.aspect < 1 ? 16 : 19, 0), d: sysDist() * cam.zoom, yaw: cam.yaw }; }
@@ -331,7 +361,7 @@ let last = 0, slowF = 0, frames = 0, ui = 0;
 function showGiant() { const u = giant.userData.u, P = giant.userData.pose; u.uScale.value = giant.scale.x; P.handR.set(.5, 1.25 + Math.sin(time * .5) * .05, .3); P.handL.set(-.5, 1.25 + Math.sin(time * .5 + 1) * .05, .3); P.headX = .25; u.uAlpha.value = life.alpha; giant.visible = true; giant.userData.update(time); }
 export function tick(dt) {
   time += dt; planetTime.value = time; $('title').hidden || 0;
-  if (seq) { seq.t += dt; const s = seq; s.step(s.t / s.dur, s.t, dt); if (s.t >= s.dur) { if (seq === s) seq = null; s.end?.(); } }
+  if (seq) { seq.t += dt * (mode === 'dive' && hasten ? 3 : 1); const s = seq; s.step(s.t / s.dur, s.t, dt); if (s.t >= s.dur) { if (seq === s) seq = null; s.end?.(); } }
   if (mode === 'life') { const j = { x: joy.x, y: joy.y }; j.x += (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); j.y += (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); life.update(dt, j); showGiant(); }
   else if (mode === 'micro') deepTick(dt);
   else {
@@ -360,9 +390,9 @@ $('go').onclick = () => { audio.start(); audio.play('life'); $('title').style.op
 async function boot() {
   body.classList.add('quiet'); if (!renderer.getContext()) throw 0; await loadBakeAssets(); sky = makeSky(renderer, LOW ? 512 : 768); sun = makeSun(); disk = makeDisk(renderer); giant = await makeGiant(LOW ? { points: 26000, strands: 7000 } : {}); scene.add(sky, sun, disk, giant);
   fx = makeFx(scene, LOW ? { sparks: 7000, rocks: 200 } : {}); life = makeLife(renderer); life.onpray = () => { audio.play('answer'); flash = .15; toast('거인이 기도를 들었습니다'); };
-  world = makeWorld({ renderer, scene, fx, sun, sky, on, low: LOW ? 128 : 192, hi: LOW ? 640 : 896, steps: LOW ? 46 : 60 }); world.reset(); world.setTime(0, true);
+  world = makeWorld({ renderer, scene, fx, sun, sky, on, low: LOW ? 128 : 192, hi: LOW ? 640 : 896, steps: LOW ? 60 : 84 }); world.reset(); world.setTime(0, true);
   post = makePost(renderer, scene, camera, LOW ? 2 : 4); buildTime(); setDisk(); resize(); camSnap(); cam.dist = sysDist() * 1.5; ready = true; tick(.016); draw(); $('go').disabled = false; $('go').textContent = '우주를 열기'; last = performance.now(); if (!new URLSearchParams(location.search).has('manual')) requestAnimationFrame(loop);
 }
-export const dev = { bigbang, makeUniverse, hop, swap, SOLAR, sky: () => sky, post: () => post, get seq() { return seq; }, get world() { return world; }, get mode() { return mode; }, get sel() { return sel; }, life: () => life, micro: () => micro, descend, ascend, zoom, focus, unfocus, become, warpTo, dive, smash, tapAt, setTool, tick, draw, cam, audio, laws, camSnap, setPlaying: v => { playing = v; setPlay(); }, renderer, G, camera };
+export const dev = { bigbang, makeUniverse, hop, swap, SOLAR, sky: () => sky, post: () => post, get seq() { return seq; }, get world() { return world; }, get mode() { return mode; }, get sel() { return sel; }, life: () => life, micro: () => micro, descend, ascend, zoom, focus, unfocus, become, warpTo, dive, knock, smash, tapAt, setTool, tick, draw, cam, audio, laws, camSnap, setPlaying: v => { playing = v; setPlay(); }, renderer, G, camera };
 if (new URLSearchParams(location.search).has('manual')) window.dev = dev;
 boot().catch(e => { console.error(e); $('go').textContent = '이 브라우저에서는 WebGL을 켤 수 없습니다'; });
