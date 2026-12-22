@@ -152,13 +152,13 @@ function facts(b) {
   const o = world.orbit(b); return `${star()}에서 ${ways(o.au * 1.496)} km, ${o.year ? `한 해 ${span(o.year)}` : '떠나는 중'}`;
 }
 const act = (k, ic, n, c = '') => `<button data-a="${k}" class="${c}">${icon(ic)}<span>${n}</span></button>`;
-let ph = 0, pw = 0; // 판이 화면을 가리는 높이와 너비
+let ph = 0, pw = 0, gauge = null; // 판이 화면을 가리는 높이와 너비, 눈금을 보여 주고 있는 행성
 function openPanel(b) { fillPanel(b); $('panel').scrollTop = 0; ph = $('panel').offsetHeight; pw = $('panel').offsetWidth; }
 function fillPanel(b) {
   $('panel').hidden = false; $('p-name').textContent = b.ko; $('p-meters').hidden = !!b.hole || !!b.sun;
   if (b.sun) { $('p-tag').textContent = facts(b); $('p-acts').innerHTML = act('storm', 'storm', '폭풍 일으키기', 'main') + act('birth', 'orb', '행성 빚기', 'wide') + act('heavy', 'heavy', '질량 더하기', 'wide') + act('light', 'light', '질량 덜기', 'wide') + act('squash', 'crush', '블랙홀로 누르기', 'wide bad') + act('nova', 'nova', '초신성으로 터뜨리기', 'wide bad'); return; }
   if (b.hole) { $('p-tag').textContent = b.white ? '들어갈 수는 없고 나올 수만 있는 하늘의 샘' : `지금까지 ${b.ate}개의 천체를 삼켰습니다`; $('p-acts').innerHTML = b.white ? act('ride', 'white', '분출을 타고 날아가기', 'main') + act('knock', 'hole', '들어가 보기', 'wide') + act('pour', 'hot', '빛을 부어 무너뜨리기', 'wide') + act('close', 'close', '화이트홀 닫기', 'wide') : act('dive', 'hole', '뛰어들기', 'main') + act('evap', 'hot', '증발시키기', 'wide'); return; }
-  $('p-tag').textContent = facts(b); $('p-meters').innerHTML = [['water', '물', '#4da3ff'], ['air', '대기', '#bfe0ff'], ['heat', '온도', '#ff8a3a'], ['life', '생명', '#8be05a']].map(([k, n, c]) => `<div>${n}${k === 'heat' ? '<em id="p-deg"></em>' : ''}<b data-m="${k}" style="--c:${c}"></b></div>`).join('');
+  $('p-tag').textContent = facts(b); if (gauge !== b) $('p-meters').innerHTML = [['water', '물', '#4da3ff'], ['air', '대기', '#bfe0ff'], ['heat', '온도', '#ff8a3a'], ['life', '생명', '#8be05a']].map(([k, n, c]) => `<div>${n}${k === 'heat' ? '<em id="p-deg"></em>' : ''}<b data-m="${k}" style="--c:${c}"></b></div>`).join(''); gauge = b;
   const c = world.creature(b); $('p-acts').innerHTML = act('water', 'water', '물 붓기') + act('air', 'air', '대기 불기') + act('hot', 'hot', '데우기') + act('cold', 'cold', '식히기') + (c ? `<div id="p-life" role="group" aria-label="변신할 생물">${world.species(b).map(x => `<button data-a="body" data-sp="${x}"><img alt="" src="${life.portrait(x)}"><span>${CREATURES[x]}</span></button>`).join('')}</div>` : `<button class="none" data-a="body" aria-disabled="true">${icon('body')}<span>생명이 자라면 그 생물로 변신할 수 있습니다</span></button>`) + (c ? act('deep', 'deep', '원자 속까지 들어가기', 'full') : '') + act('seed', 'seed', '생명 심기') + act('moon', 'moon', '위성 달기') + act('crush', 'crush', '압축하기', 'bad') + act('smash', 'smash', '파괴하기', 'bad'); sel._c = c;
 }
 $('p-acts').onclick = e => {
@@ -188,11 +188,11 @@ function smash(b) { if (b.sun) return novaStar(); if (!b.alive || b.dying) retur
 
 // 별은 터지면 중심만 블랙홀로 남고, 누르면 통째로 블랙홀이 된다
 function novaStar() { if (!world.star.on) return; world.star.burst(); nova(false); G.reach = 2; G.tb = world.star; setTimeout(() => law('halfmass'), 3000); toast(`${KO(world.uni.star, '이', '가')} 터졌습니다`); }
-function crushStar() { const s = world.star; if (!s.on) return; G.tb = s; G.reach = 3.2; audio.play('crush'); toast(`${KO(s.ko, '을', '를')} 움켜쥡니다`); s.crush(() => { slowmo = .5; shake = 1.6; flash = .35; audio.play('hole'); law('schwarz'); setTimeout(() => law('sameorbit'), 1800); setTimeout(() => law('lastlight'), 4200); toast(`${KO(s.ko, '이', '가')} 블랙홀이 되었습니다`, 3400); }); }
+function crushStar() { const s = world.star; if (!s.on) return; G.tb = s; G.reach = 3.2; audio.play('crush'); toast(`${KO(s.ko, '을', '를')} 움켜쥡니다`); s.crush(() => { slowmo = .5; shake = 1.6; flash = .12; audio.play('hole'); law('schwarz'); setTimeout(() => law('sameorbit'), 1800); setTimeout(() => law('lastlight'), 4200); toast(`${KO(s.ko, '이', '가')} 블랙홀이 되었습니다`, 3400); }); }
 // 별 둘레의 빈 궤도에 새 행성을 빚는다
 function birth() { if (world.bodies.filter(b => !b.d.small).length > 12) return toast('더 놓을 궤도가 없습니다'); const L = born().planets.filter(p => !p.home), b = world.place({ ...L[Math.random() * L.length | 0] }); if (!b) return toast('빈 궤도가 없습니다'); audio.play('merge'); audio.play('life'); law('accretion'); G.reach = 1.4; G.tb = b; toast(`새 행성 ${KO(b.ko, '이', '가')} 태어났습니다`); }
 
-function crush(b) { if (b.sun) return crushStar(); if (!b.alive || b.dying || b.crush) return; G.tb = b; G.reach = 3; audio.play('crush'); toast(`${KO(b.ko, '을', '를')} 움켜쥡니다`); world.crush(b, h => { slowmo = 1.2; shake = 1.5; flash = .7; audio.play('hole'); law('schwarz'); setTimeout(() => law('lens'), 200); if (mode === 'sys') { setTool('white'); toast('블랙홀이 되었습니다. 이제 화이트홀을 열 곳을 누르세요', 5200); } }); }
+function crush(b) { if (b.sun) return crushStar(); if (!b.alive || b.dying || b.crush) return; G.tb = b; G.reach = 3; audio.play('crush'); toast(`${KO(b.ko, '을', '를')} 움켜쥡니다`); world.crush(b, h => { slowmo = 1.2; shake = 1.5; flash = .3; audio.play('hole'); law('schwarz'); setTimeout(() => law('lens'), 200); if (mode === 'sys') { setTool('white'); toast('블랙홀이 되었습니다. 이제 화이트홀을 열 곳을 누르세요', 5200); } }); }
 
 // --- 연출: 광속이동, 웜홀, 변신 ---
 const play = (dur, step, end) => { seq = { t: 0, dur, step, end }; };
