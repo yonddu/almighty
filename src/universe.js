@@ -34,6 +34,9 @@ const hueName = h => HUE[((h = ((h % 1) + 1) % 1) >= .96 ? 0 : TOP.findIndex(x =
 // 몸의 틀: [이름, 사는 곳을 빌려 올 생물, 행동]
 const FORM = { ray: ['가오리', 'ray'], jelly: ['해파리', 'jelly'], crystal: ['수정게', 'strider'], whale: ['고래', 'whale'], dragonfly: ['날개벌레', 'dragonfly'], eagle: ['새', 'eagle'], dunk: ['갑옷고기', 'dunk'], heir: ['뿔짐승', 'heir'], strider: ['걸음이', 'strider'], squid: ['오징어', 'squid'], diamond: ['비늘고기', 'diamond'], anomalo: ['집게새우', 'anomalo'] };
 
+// 이 우주의 별과 은하와 은하단을 부르는 이름. 같은 번호는 언제나 같은 이름이다
+const caller = seed => i => { const R = rngOf(seed * 104729 + i * 31 + 7); R(); return A[R() * A.length | 0] + B[R() * B.length | 0]; };
+
 export function makeUniverse(seed) {
   const R = rngOf(seed * 7919 + 13), pick = a => a[R() * a.length | 0], rr = (a, b) => a + (b - a) * R(), used = new Set();
   const name = () => { let n; do n = pick(A) + pick(B); while (used.has(n)); used.add(n); return n; };
@@ -93,6 +96,6 @@ export function makeUniverse(seed) {
   }
   add(1e7, '마지막 빛', '천조 년 뒤, 식어 버린 별 곁에 거인만 남습니다', { heat: 0, water: 0, air: 0, cloud: 0, atm: '#405060', sr: .3, sc: '#4a1608', sh: '#803018', sp: .22, ev: 'end', core: type === 'blue' ? 1 : 0 });
   const text = y => y < .0001 ? '태어난 순간' : y >= 1e6 ? '천조 년째' : y >= 1e4 ? `${(y / 1e4).toFixed(1)}조 년째` : y >= 1 ? `${y >= 100 ? Math.round(y).toLocaleString() : y.toFixed(1)}억 년째` : `${Math.max(1, Math.round(y * 1e4)).toLocaleString()}만 년째`;
-  return { seed, ko: ko + ' 우주', star: ko, type, starKo: S.ko, sub: `${S.ko}. ${S.sub}`, twist, planets, eras: E, gm: 83 * (twist.gm ?? 1), sky: { seed: 1 + seed % 53, a: hsl(R(), .7, .6), b: hsl(R(), .7, .6) }, bar: bar(E), text };
+  return { seed, call: caller(seed), ko: ko + ' 우주', star: ko, type, starKo: S.ko, sub: `${S.ko}. ${S.sub}`, twist, planets, eras: E, gm: 83 * (twist.gm ?? 1), sky: { seed: 1 + seed % 53, a: hsl(R(), .7, .6), b: hsl(R(), .7, .6) }, bar: bar(E), text };
 }
 SOLAR.bar = 'linear-gradient(90deg,#ff5a1c 0,#c9763a 11%,#4d92ff 24%,#bfe0ff 30%,#3fae5a 42%,#4d92ff 64%,#e0a060 78%,#ff3a10 88%,#a9c8ff 94%,#2a2024)';

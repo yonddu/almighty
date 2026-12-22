@@ -44,6 +44,9 @@ export function bakeGalaxies(renderer, list, size, cols = 1) {
 
 // 시선을 따라 원반을 지나며 빛을 모으고 먼지로 가린다. 은하의 몸은 반지름 1, 원반은 xz 평면이다
 export const DISC = /* glsl */`uniform sampler2D uMap;
+#ifdef NEAR
+precision highp sampler3D;uniform sampler3D uN;uniform float uMag;
+#endif
 vec4 disc(vec3 o,vec3 d,vec4 tile,vec4 bulge,vec3 tint,float jit,float thick,out float tau){
  const float N=float(STEPS);float H=.075*thick,cx=dot(o,d);vec3 col=vec3(0.);tau=0.;
  // 반지름 1 인 통 안에서 원반과 만나는 구간
@@ -53,16 +56,21 @@ vec4 disc(vec3 o,vec3 d,vec4 tile,vec4 bulge,vec3 tint,float jit,float thick,out
  vec3 e=vec3(1.,1./bulge.z,1.)/bulge.y,oe=o*e,de=d*e;float dd=dot(de,de),tb=-dot(oe,de)/dd,b2=dot(oe,oe)-tb*tb*dd;float bl=tb>0.?bulge.x*pow(b2+.02,-1.25)*smoothstep(12.,2.,b2)*.03:0.;vec3 bc=bl*mix(vec3(1.,.66,.36),vec3(1.,.86,.62),smoothstep(3.,0.,b2))*tint;
  bool done=false;if(t1>t0){float dt=(t1-t0)/N,t=t0+dt*jit;for(int i=0;i<STEPS;i++){vec3 p=o+d*t;float h=abs(p.y)/thick,z1=exp(-h*46.),z2=exp(-h*80.);if(!done&&t>tb){col+=bc*exp(-tau);done=true;}
   vec4 m=texture2D(uMap,tile.xy+(vec2(p.x,-p.z)/1.05*.5+.5)*tile.zw);m*=m;m*=step(dot(p.xz,p.xz),1.);
+#ifdef NEAR
+  // 가까이에서는 구름과 먼지의 잔결을 더한다
+  if(uMag>1.4){vec4 n1=texture(uN,p*5.3),n2=texture(uN,p*19.+n1.xyz*.2);float k=smoothstep(1.4,5.,uMag),c1=(.3+1.4*n1.r)*(.5+n2.b);m*=mix(vec4(1.),vec4(.55+.5*c1,c1*c1,(.25+1.5*n2.g)*(.5+n1.g),c1*c1*1.4),k);}
+#endif
   float k=exp(-tau)*dt/thick;col+=k*(m.r*z1*30.*vec3(1.,.74,.47)*tint+m.g*z2*62.*vec3(.42,.62,1.12)*tint+m.a*z2*95.*vec3(1.15,.2,.36));tau+=m.b*z2*dt/thick*105.;t+=dt;}}
  if(!done)col+=bc*exp(-tau);return vec4(col,1.);}`;
 
 // 여러 은하를 한 번에 그린다. 자리, 방향, 크기, 본, 회전을 은하마다 따로 준다
-export function makeGalaxies(st, K, n, map, { steps = 6, cols = 4, rows = 4 } = {}) {
+// near: 은하 속으로 들어갈 만큼 다가가는 몇 안 되는 은하. 안에 들어서면 판이 화면을 다 덮게 한다
+export function makeGalaxies(st, K, n, map, { steps = 6, cols = 4, rows = 4, near } = {}) {
   const g = new THREE.InstancedBufferGeometry(), at = (k, s, d) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s).fill(d ?? 0), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
   const P = at('ip', 4), Q = at('iq', 4), S = at('is', 4), B = at('ib', 4), T = at('it', 4);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ defines: { STEPS: steps }, transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uMap: { value: map.texture ?? map }, uA: st.uA, uT: K.T, uG: { value: new THREE.Vector2(cols, rows) } },
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ defines: near ? { STEPS: steps, NEAR: 1 } : { STEPS: steps }, transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uMap: { value: map.texture ?? map }, uA: st.uA, uT: K.T, uG: { value: new THREE.Vector2(cols, rows) }, ...(near ? { uN: K.noise, uMag: st.uS } : {}) },
     vertexShader: /* glsl */`attribute vec4 ip,iq,is,ib,it;varying vec3 vO,vD;varying vec4 vT,vB,vC;uniform vec2 uG;vec3 rot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
-void main(){vec4 v=modelViewMatrix*vec4(ip.xyz,1.);float s=length(modelMatrix[0].xyz),R=ip.w*s,z=max(length(v.xyz),1e-3),far=max(ib.y*3.2,1.02)*R;vec3 f=v.xyz/z,x=normalize(cross(f,vec3(0.,1.,.01))),y=cross(x,f);float k=far*z/sqrt(max(z*z-far*far,z*z*.02));v.xyz+=(x*position.x+y*position.y)*k;
+void main(){vec4 v=modelViewMatrix*vec4(ip.xyz,1.);float s=length(modelMatrix[0].xyz),R=ip.w*s,z=max(length(v.xyz),1e-3),far=max(ib.y*3.2,1.02)*R;vec3 f=v.xyz/z,x=normalize(cross(f,vec3(0.,1.,.01))),y=cross(x,f);float k=far*z/sqrt(max(z*z-far*far,z*z*.02));v.xyz+=(x*position.x+y*position.y)*k;${near ? 'if(z<far*1.04)v=vec4(position.xy*1.02/vec2(projectionMatrix[0][0],projectionMatrix[1][1]),-1.,1.);' : ''}
 vec3 w=mat3(modelMatrix)*vec3(0.);mat3 iv=transpose(mat3(viewMatrix)),im=transpose(mat3(modelMatrix))/s;vec3 c=(modelMatrix*vec4(ip.xyz,1.)).xyz,d=iv*v.xyz,o=cameraPosition-c;vec4 q=vec4(-iq.xyz,iq.w);vO=rot(q,im*o/s)/ip.w*s;vD=rot(q,im*d);vO=rot(q,im*o)/R;
 float a=is.y,cs=cos(a),sn=sin(a);vO.xz=mat2(cs,sn,-sn,cs)*vO.xz;vD.xz=mat2(cs,sn,-sn,cs)*vD.xz;vT=vec4(mod(is.x,uG.x)/uG.x,floor(is.x/uG.x)/uG.y,1./uG);vB=ib;vC=vec4(it.rgb,is.z*smoothstep(.2,1.2,z));gl_Position=vC.a<.001?vec4(9.,9.,9.,1.):projectionMatrix*v;}`,
     fragmentShader: NOISE + DISC + /* glsl */`varying vec3 vO,vD;varying vec4 vT,vB,vC;uniform float uA,uT;void main(){float tau;vec4 c=disc(vO,normalize(vD),vT,vB,vC.rgb,h21(gl_FragCoord.xy+fract(uT)*31.),vB.w,tau);float a=uA*min(vC.a,1.);gl_FragColor=vec4(c.rgb*uA*vC.a,(1.-exp(-tau))*a);}` })); m.frustumCulled = false; m.renderOrder = 3; st.g.add(m);

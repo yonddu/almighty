@@ -89,6 +89,8 @@ sup{font-size:.72em;line-height:0}
 #m-from canvas{width:92px;height:92px;border-radius:50%;border:1.5px solid rgba(255,226,168,.75);box-shadow:0 2px 18px rgba(0,0,0,.6)}
 #m-from span{white-space:pre-line}
 #micro.bare>:not(#m-mark){display:none}
+#m-rail,#m-exit{transition:opacity .6s,visibility 0s}
+#micro.story #m-rail,#micro.story #m-hint,#micro.story #m-from{opacity:0!important;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
 .deep #law{top:auto;bottom:calc(206px + var(--sb))}
 #m-mark{position:fixed;left:0;top:0;opacity:0;pointer-events:none;will-change:transform,opacity;--d:32px;--l:30px}
 #m-mark i{position:absolute;width:var(--d);height:var(--d);margin:calc(var(--d)/-2);border-radius:50%;border:1.5px solid #ffe2a8;box-shadow:0 0 16px rgba(255,170,60,.6),inset 0 0 14px rgba(255,170,60,.28)}
@@ -110,10 +112,16 @@ sup{font-size:.72em;line-height:0}
 #micro footer{position:fixed;inset:auto 0 0;padding:60px 18px calc(16px + var(--sb));background:linear-gradient(transparent,rgba(4,4,10,.72) 60%);pointer-events:none}
 #micro footer>*{max-width:560px;margin-inline:auto}
 #m-sub{font-size:16px;text-shadow:0 0 8px #000,0 0 2px #000;min-height:3em;display:grid;align-content:end}
+#m-sub.now{font:700 20px/1.35 Batang,serif;color:#ffd99a;text-align:center;justify-content:center}
+#m-tags span{position:fixed;left:0;top:0;font-size:13px;line-height:18px;white-space:nowrap;color:var(--ink);text-shadow:0 0 6px #000,0 0 2px #000,0 0 2px #000;pointer-events:none;opacity:0;transition:opacity .35s}
+#m-tags .home{color:#ffcf85}
 #m-hint{font-size:14px;color:var(--ice);text-shadow:0 0 8px #000;margin-bottom:8px;transition:opacity 1.5s}
 #micro footer div{display:grid;grid-template-columns:1fr 1.25fr 1.25fr;gap:8px;margin-top:12px}
 #micro footer button{pointer-events:auto;min-height:58px;border-radius:29px;background:rgba(255,240,215,.14);font-size:16px;touch-action:none}
 #micro footer #m-in{grid-column:3;background:var(--fire);color:#1b0f02;font:700 18px Batang,serif;box-shadow:0 0 30px rgba(255,170,60,.4)}
+#micro footer #m-act{grid-area:1/2}#micro footer #m-out{grid-area:1/1}#micro footer #m-in{grid-area:1/3}
+#micro.far footer #m-in{grid-area:1/1;background:rgba(255,240,215,.14);color:inherit;font:inherit;font-size:16px;box-shadow:none}
+#micro.far footer #m-out{grid-area:1/3;background:var(--fire);color:#1b0f02;font:700 18px Batang,serif;box-shadow:0 0 30px rgba(255,170,60,.4)}
 #micro footer button:active{transform:scale(.97)}
 #micro footer button:disabled{opacity:.35;box-shadow:none}
 #warp{position:fixed;inset:auto 0 0;text-align:center;pointer-events:none;text-shadow:0 0 14px #000,0 0 4px #000;padding:90px 20px 15vh;background:radial-gradient(70% 42% at 50% 52%,rgba(5,3,6,.6),transparent)}

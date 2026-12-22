@@ -28,6 +28,8 @@ export function makeAudio() {
   const S = {
     // 크기를 오르내릴 때: 자리를 짚는 소리, 물러나는 소리, 닿는 소리
     aim: t => { osc('sine', 740, 744, t, .5, .07, verb); osc('sine', 1110, 1116, t + .16, .7, .06, verb); }, rise: t => { osc('sine', 620, 414, t, .7, .07, verb); }, reach: t => { osc('sine', 196, 194, t, .8, .12); },
+    // 큰 우주: 별에 닿은 빛, 되감기는 시간
+    chime: t => { bell([523, 587, 659, 784, 880, 1047][Math.random() * 6 | 0], t, .05); }, rewind: t => { osc('sine', 36, 760, t, 1.55, .3); nz(110, 7000, t, 1.55, .5, 2, 'bandpass'); },
     land: t => { osc('sine', 128, 34, t, .5, .8); nz(2600, 120, t, .55, .32); osc('sine', 392, 384, t + .02, .9, .05, verb); },
     spring: t => { osc('triangle', 90, 620, t, .13, .22); nz(5200, 260, t + .1, .62, .5, 1.3, 'bandpass'); osc('sine', 540, 88, t + .1, .5, .3); }, plop: t => { osc('sine', 240, 940, t, .09, .4); osc('sine', 900, 380, t + .07, .3, .16, verb); nz(1800, 500, t, .22, .12); }, bloop: t => { osc('sine', 330, 760, t, .1, .22); osc('sine', 700, 420, t + .08, .2, .1, verb); }, pluck: t => { [147, 220, 294, 440, 587].forEach((f, i) => { osc('sawtooth', f, f * .998, t + i * .07, 2.2, .06, verb); osc('triangle', f, f * .997, t + i * .07, 1.6, .16); }); },
     boom: t => { nz(2600, 50, t, 3.4, 1.1); osc('sine', 110, 22, t, 2.6, .9); nz(7000, 400, t, .5, .5); }, merge: t => { osc('sine', 48, 96, t, 1.8, .7); nz(900, 90, t, 2, .6); bell(220, t + .2, .12); },
