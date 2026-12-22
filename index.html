@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>올마이티, 빛의 거인</title>
+<meta name="claude:search" content="빛의 거인이 되어 태양계를 가지고 노는 3D 우주 게임. 행성을 튕기고 부수고 합치며, 블랙홀과 화이트홀을 만들고 광속으로 이동하고, 행성에 생태계를 심어 그곳의 생물로 변신한다. 초기 지구부터 태양계의 멸망까지 시간을 돌린다.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#05050a">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="태양계"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="prayers"></div>
+
+<header id="clock"><strong id="year"></strong><span id="era"></span><p id="sub"></p></header>
+<nav id="side">
+  <button id="b-prayer" aria-pressed="true"><i data-i="pray"></i><span>기도 소리</span></button>
+  <button id="b-music" aria-pressed="true"><i data-i="sound"></i><span>음악</span></button>
+  <button id="b-codex"><i data-i="book"></i><span>법칙</span></button>
+  <button id="b-reset"><i data-i="reset"></i><span>되돌리기</span></button>
+</nav>
+
+<div id="law" role="status"><b></b><p></p></div>
+<div id="toast" role="status"></div>
+
+<footer id="dock">
+  <div id="time">
+    <button id="b-play" aria-label="시간 흐르기"><i data-i="play"></i></button>
+    <div id="track"><input id="t" type="range" min="0" step="0.001" aria-label="우주의 시간"><div id="ticks"></div></div>
+  </div>
+  <div id="tools" role="toolbar" aria-label="거인의 손"></div>
+</footer>
+
+<section id="panel" hidden>
+  <div class="head"><div><h2 id="p-name"></h2><p id="p-tag"></p></div><button id="p-close" aria-label="닫기"><i data-i="close"></i></button></div>
+  <div id="p-meters"></div>
+  <div id="p-acts"></div>
+</section>
+
+<section id="life" hidden>
+  <header><strong id="l-name"></strong><p id="l-where"></p></header>
+  <button id="l-exit">거인으로 돌아가기</button>
+  <button id="l-eye" aria-pressed="false">눈으로 보기</button>
+  <button id="l-act"></button>
+  <div id="stick"><i></i></div>
+  <p id="l-hint">왼쪽을 끌면 움직이고, 오른쪽을 끌면 둘러봅니다. 다른 생물을 누르면 그 몸으로 옮겨 가고, 두 손가락으로 오므리면 거인으로 돌아갑니다.</p>
+</section>
+
+<section id="warp" hidden><strong id="w-beta"></strong><p id="w-text"></p></section>
+<section id="codex" hidden><div class="sheet"><div class="head"><h2>발견한 우주 법칙</h2><button id="c-close" aria-label="닫기"><i data-i="close"></i></button></div><p id="c-n"></p><ul id="c-list"></ul></div></section>
+<section id="end" hidden><h2>마지막 빛이 꺼졌습니다</h2><p>백억 년을 함께한 태양계가 끝났습니다. 거인의 손에는 아직 빛이 남아 있습니다.</p><button id="again">빛이 있으라</button></section>
+<section id="title"><h1>올마이티</h1><p>당신은 빛입니다. 태양계를 손에 쥐고, 태어나서 사라지는 순간까지 가지고 노세요.</p><button id="go" disabled>별을 빚는 중</button></section>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
