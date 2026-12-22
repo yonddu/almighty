@@ -61,17 +61,17 @@ void main(){
  }
  gl_FragColor=o;}`;
 
-const SKY = /* glsl */`
-void main(){vec3 d=faceDir();vec3 n=normalize(vec3(.35,.86,-.36));float b=dot(d,n);
- vec3 w=vec3(fbm(d*2.2,6),fbm(d*2.2+5.,6),fbm(d*2.2+11.,6))-.5;
+const SKY = /* glsl */`uniform float uS;uniform vec3 uTA,uTB;
+void main(){vec3 d=faceDir(),D=d,o=uS*vec3(1.7,-.93,2.31);vec3 n=normalize(vec3(.35+sin(uS*2.)*.7,.86,-.36+sin(uS*3.1)*.6));float b=dot(d,n);
+ vec3 w=vec3(fbm(d*2.2+o,6),fbm(d*2.2+5.+o,6),fbm(d*2.2+11.+o,6))-.5;
  float band=exp(-pow((b+w.x*.28)*3.1,2.)),core=exp(-pow(acos(clamp(dot(d,normalize(vec3(-.55,.0,-.83))),-1.,1.))*1.15,2.));
- float dust=smoothstep(.46,.72,fbm(d*5.2+w*2.6,8))*exp(-pow((b+w.y*.14)*7.,2.));
- float cl=pow(fbm(d*3.6+w*2.4+2.,8),2.2)*2.2;
+ float dust=smoothstep(.46,.72,fbm(d*5.2+w*2.6+o,8))*exp(-pow((b+w.y*.14)*7.,2.));
+ float cl=pow(fbm(d*3.6+w*2.4+2.+o,8),2.2)*2.2;
  vec3 c=vec3(.0022,.003,.0062);
  c+=band*cl*mix(vec3(.035,.05,.1),vec3(.13,.1,.08),core)*(.55+1.3*core);
  c*=1.-.86*dust;
- float neb=smoothstep(.52,.85,fbm(d*2.6+w*3.+21.,8));
- c+=neb*(vec3(.075,.018,.035)*smoothstep(.1,.8,d.x+w.y)+vec3(.008,.042,.055)*smoothstep(0.,.9,-d.x+w.z))*1.1;
+ float neb=smoothstep(uS>.5?.4:.52,.85,fbm(d*2.6+w*3.+21.+o,8));
+ c+=neb*(uTA*smoothstep(.1,.8,d.x+w.y)+uTB*smoothstep(0.,.9,-d.x+w.z))*1.1;
  gl_FragColor=vec4(c,1.);}`;
 
 let quad, cam, earthTex;
@@ -89,4 +89,5 @@ export const cubeTarget = size => new THREE.WebGLCubeRenderTarget(size, { type: 
 export const loadBakeAssets = async () => { earthTex = await new THREE.TextureLoader().loadAsync(earthUrl); earthTex.wrapS = THREE.RepeatWrapping; earthTex.generateMipmaps = false; earthTex.minFilter = THREE.LinearFilter; };
 export const bakeCube = pass;
 export const bakePlanet = (r, target, { kind, seed = 1, modern = 0 }) => pass(r, target, PLANET, { uKind: kind, uSeed: seed, uModern: modern, uEarth: earthTex }, 'planet');
-export const bakeSky = (r, target) => pass(r, target, SKY, {}, 'sky');
+const tint = (h, k) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b).multiplyScalar(k); };
+export const bakeSky = (r, target, s = {}) => pass(r, target, SKY, { uS: s.seed ?? 0, uTA: s.seed ? tint(s.a, .2) : new THREE.Vector3(.075, .018, .035), uTB: s.seed ? tint(s.b, .17) : new THREE.Vector3(.008, .042, .055) }, 'sky');

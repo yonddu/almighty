@@ -27,8 +27,8 @@ p{margin:0}
 #b-play{width:44px;height:44px;border-radius:50%;background:var(--fire);color:#1b0f02;display:grid;place-items:center;flex:none;box-shadow:0 0 22px rgba(255,170,60,.45)}
 #track{position:relative;flex:1;height:44px}
 #t{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;position:relative;z-index:1;touch-action:none}
-#t::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#ff5a1c 0,#c9763a 11%,#4d92ff 24%,#bfe0ff 30%,#3fae5a 42%,#4d92ff 64%,#e0a060 78%,#ff3a10 88%,#a9c8ff 94%,#2a2024)}
-#t::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#ff5a1c,#4d92ff 24%,#3fae5a 42%,#4d92ff 64%,#ff3a10 88%,#2a2024)}
+#t::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--bar)}
+#t::-moz-range-track{height:4px;border-radius:2px;background:var(--bar)}
 #t::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:#fffaf0;box-shadow:0 0 0 4px rgba(255,190,90,.35),0 0 18px #ffb648}
 #t::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fffaf0;box-shadow:0 0 0 4px rgba(255,190,90,.35)}
 #ticks{position:absolute;inset:0 11px;pointer-events:none}
@@ -80,9 +80,10 @@ p{margin:0}
 #l-hint{position:fixed;inset:auto 0 calc(20px + var(--sb));text-align:center;padding:0 24px;font-size:14px;text-shadow:0 0 8px #000,0 0 3px #000;pointer-events:none;transition:opacity 1.5s}
 #stick{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;background:radial-gradient(rgba(255,240,210,.05),rgba(255,240,210,.24));opacity:0;pointer-events:none;transition:opacity .2s}
 #stick i{position:absolute;inset:32px;border-radius:50%;background:rgba(255,246,228,.85)}
-#warp{position:fixed;inset:auto 0 15%;text-align:center;pointer-events:none;text-shadow:0 0 12px #000;padding:0 20px}
+#warp{position:fixed;inset:auto 0 0;text-align:center;pointer-events:none;text-shadow:0 0 14px #000,0 0 4px #000;padding:90px 20px 15vh;background:radial-gradient(70% 42% at 50% 52%,rgba(5,3,6,.6),transparent)}
 #warp strong{font-size:clamp(28px,8vw,48px)}
-#codex{position:fixed;inset:0;background:rgba(5,4,8,.6);display:grid;place-items:end center}
+#warp>*{animation:rise .9s}
+#codex,#cosmos{position:fixed;inset:0;background:rgba(5,4,8,.6);display:grid;place-items:end center}
 .sheet{width:min(100%,680px);max-height:82%;overflow-y:auto;touch-action:pan-y;padding:22px 20px calc(24px + var(--sb));background:#17100c;border-radius:26px 26px 0 0}
 #c-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:16px}
 #c-list b{font-family:Batang,serif;font-size:18px;color:var(--fire)}
@@ -93,6 +94,15 @@ p{margin:0}
 #end h2{margin:0;font-size:34px;line-height:1.2}
 #title p,#end p{max-width:23em;font-size:16px;text-shadow:0 0 8px #000}
 #go,#again{margin-top:8px;min-height:56px;padding:0 40px;border-radius:28px;background:var(--fire);color:#1b0f02;font:700 19px Batang,serif;box-shadow:0 0 44px rgba(255,170,60,.55)}
+#u-twist{margin-top:10px;color:var(--dim)}#u-twist b{color:var(--fire);font-family:Batang,serif}
+#u-bang{display:block;width:100%;min-height:58px;margin:18px 0 8px;border-radius:29px;background:var(--fire);color:#1b0f02;font:700 19px Batang,serif;box-shadow:0 0 34px rgba(255,170,60,.4)}
+#u-note{font-size:14px;color:var(--dim)}
+#u-past h3{margin:24px 0 4px;font:700 18px Batang,serif}
+#u-list{list-style:none;margin:0;padding:0}
+#u-list button{width:100%;min-height:60px;display:grid;grid-template-columns:34px 1fr;column-gap:12px;align-items:center;text-align:start;padding:7px 0}
+#u-list i{grid-row:span 2;width:30px;height:30px;border-radius:50%;background:radial-gradient(var(--a) 22%,var(--b) 60%);box-shadow:0 0 16px var(--b)}
+#u-list b{align-self:end;font-family:Batang,serif;font-size:17px;line-height:1.3}#u-list span{align-self:start;font-size:14px;color:var(--dim)}
+#replay{min-height:46px;padding:0 24px;font-size:16px;color:var(--ink);text-shadow:0 0 8px #000}
 #go:disabled{background:rgba(255,240,215,.16);color:var(--ink);box-shadow:none}
 .quiet #dock,.quiet #side,.quiet #clock,.quiet #labels,.quiet #prayers,.quiet #panel{opacity:0;pointer-events:none;visibility:hidden}
 .focus #dock{transform:translateY(110%)}

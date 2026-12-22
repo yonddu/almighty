@@ -1,19 +1,18 @@
 // 태양계의 상태와 물리. 평면 위 뉴턴 중력을 leapfrog 로 적분한다.
 import * as THREE from 'three';
-import { PLANETS, ERAS } from './data.js';
+import { SOLAR } from './universe.js';
 import { makePlanet, makeRing, planetMaterial, SUN } from './gfx/planet.js';
 import { bakePlanet, cubeTarget } from './gfx/bake.js';
 import { makeHole } from './gfx/hole.js';
 import { GROUP } from './species.js';
 
-export const GM = 83;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), c1 = new THREE.Color(), c2 = new THREE.Color();
 const moonGeo = new THREE.SphereGeometry(1, 28, 20);
 const TN = 150;
 
 export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, steps = 56, on }) {
-  const W = { clouds: [], bodies: [], holes: [], p: 0, era: ERAS[0], y: ERAS[0].y, sunR: 3.4, time: 0, slow: 1 };
+  const W = { uni: SOLAR, gm: SOLAR.gm, crunch: 0, vis: 1, glow: 1, flare: 0, clouds: [], bodies: [], holes: [], p: 0, era: SOLAR.eras[0], y: SOLAR.eras[0].y, sunR: 3.4, time: 0, slow: 1 };
   const hiRT = cubeTarget(hi), moonRT = cubeTarget(128); let hiBody = null, hiKey = '';
   bakePlanet(renderer, moonRT, { kind: 8, seed: 4 });
   let seed = 1;
@@ -41,7 +40,7 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
     fillTrail(b); W.bodies.push(b); return b;
   }
   function fillTrail(b) { // 처음에는 지나온 궤도를 거꾸로 채운다
-    const a = b.tr.geometry.attributes.position, R = Math.hypot(b.pos.x, b.pos.z) || 1, w = Math.sqrt(GM / R ** 3), th = Math.atan2(b.pos.z, b.pos.x);
+    const a = b.tr.geometry.attributes.position, R = Math.hypot(b.pos.x, b.pos.z) || 1, w = Math.sqrt(W.gm / R ** 3) * (b.d.retro ? -1 : 1), th = Math.atan2(b.pos.z, b.pos.x);
     for (let i = 0; i < TN; i++) { const q = th - w * (TN - 1 - i) * b_dt(b); a.setXYZ(i, Math.cos(q) * R, 0, Math.sin(q) * R); } a.needsUpdate = true;
   }
   const b_dt = b => Math.min(.35, .012 * Math.max(b.pos.length(), 6));
@@ -49,39 +48,43 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
     b.alive = false; scene.remove(b.g, b.tr); b.moons.forEach(m => scene.remove(m.mesh)); b.rt.dispose(); b.tr.geometry.dispose();
     W.bodies = W.bodies.filter(x => x !== b); if (hiBody === b) hiBody = null; on('gone', b);
   }
-  function spawn(d) { const a = d.a0 ?? Math.random() * 6.28, v = Math.sqrt(GM / d.R); return addBody(d, new THREE.Vector3(Math.cos(a) * d.R, 0, Math.sin(a) * d.R), new THREE.Vector3(-Math.sin(a) * v, 0, Math.cos(a) * v)); }
-  W.reset = () => { W.clouds.splice(0).forEach(h => h.dead = true); W.strike && scene.remove(W.strike.g); W.strike = null; W.theia = false; [...W.bodies].forEach(removeBody); [...W.holes].forEach(h => dropHole(h)); PLANETS.forEach((d, i) => { d.seed = 1 + i; d.a0 = 1.1 + i * 2.33; spawn(d); }); syncMoon(true); };
+  function spawn(d) { const a = d.a0 ?? Math.random() * 6.28, v = Math.sqrt(W.gm / d.R) * (d.retro ? -1 : 1); return addBody(d, new THREE.Vector3(Math.cos(a) * d.R, 0, Math.sin(a) * d.R), new THREE.Vector3(-Math.sin(a) * v, 0, Math.cos(a) * v)); }
+  W.reset = () => { W.clouds.splice(0).forEach(h => h.dead = true); W.strike && scene.remove(W.strike.g); W.strike = null; W.theia = false; [...W.bodies].forEach(removeBody); [...W.holes].forEach(h => dropHole(h)); W.uni.planets.forEach((d, i) => { if (W.uni.solar) d.seed = 1 + i; d.a0 = 1.1 + i * 2.33; spawn(d); }); syncMoon(true); };
+  // 다른 우주로 갈아 끼운다
+  W.load = u => { W.uni = u; W.gm = u.gm; W.lost.clear(); W.p = 0; W.era = null; W.reset(); W.setTime(0, true); on('uni', u); };
   W.byId = id => W.bodies.find(b => b.id === id);
-  W.has = id => PLANETS.some(d => d.id === id); W.missing = () => PLANETS.filter(d => !W.byId(d.id)).length;
+  const mine = b => W.uni.planets.some(d => d.id === b.id);
 
   // --- 시간 ---
   W.setTime = (p, jump) => {
-    p = clamp(p, 0, ERAS.length - 1); const old = W.p, i = Math.min(Math.floor(p), ERAS.length - 2), f = p - i, A = ERAS[i], B = ERAS[i + 1]; W.p = p;
-    const e = {}; for (const k of ['heat', 'water', 'air', 'cloud', 'veg', 'city', 'life', 'sr', 'sp']) { const s = k === 'city' ? clamp(f * 6 - 5) : k.startsWith('s') ? f * f * (3 - 2 * f) : f; e[k] = lerp(A[k], B[k], s); }
-    if (i === 15) { const s = clamp((f - .55) / .45); e.sr = lerp(A.sr, B.sr, s * s); e.sp = lerp(A.sp, B.sp, s); }
-    W.y = i === ERAS.length - 2 ? 77 * Math.pow(1e7 / 77, f) : lerp(A.y, B.y, f); W.e = e; const idx = f > .999 ? i + 1 : i; W.idx = idx;
+    const ERAS = W.uni.eras; p = clamp(p, 0, ERAS.length - 1); const old = W.p, i = Math.min(Math.floor(p), ERAS.length - 2), f = p - i, A = ERAS[i], B = ERAS[i + 1]; W.p = p;
+    const fs = B.ev === 'supernova' ? clamp((f - .965) / .035) : B.ev === 'nebula' ? clamp((f - .8) / .2) : f; // 별의 마지막은 갑자기 온다
+    const e = {}; for (const k of ['heat', 'water', 'air', 'cloud', 'veg', 'city', 'life', 'sr', 'sp']) { const s = k === 'city' ? clamp(f * 6 - 5) : k.startsWith('s') ? fs * fs * (3 - 2 * fs) : f; e[k] = lerp(A[k], B[k], s); }
+    if (B.name === '적색거성') { const s = clamp((f - .55) / .45); e.sr = lerp(A.sr, B.sr, s * s); e.sp = lerp(A.sp, B.sp, s); }
+    W.y = A.y > 0 && B.y > A.y * 100 ? A.y * Math.pow(B.y / A.y, f) : lerp(A.y, B.y, f); W.e = e; const idx = f > .999 ? i + 1 : i; W.idx = idx;
     const E = ERAS[idx]; c1.set(A.atm).lerp(c2.set(B.atm), f); W.atm = '#' + c1.getHexString();
-    const su = sun.userData.u; su.uCol.value.set(A.sc).lerp(c2.set(B.sc), f); su.uHot.value.set(A.sh).lerp(c2.set(B.sh), f); W.sunR = e.sr; W.sunPow = e.sp;
+    const su = sun.userData.u; su.uCol.value.set(A.sc).lerp(c2.set(B.sc), fs); su.uHot.value.set(A.sh).lerp(c2.set(B.sh), fs); W.sunR = e.sr; W.sunPow = e.sp;
     if (W.era !== E || jump) { const prev = W.era; W.era = E; on('era', E, prev, jump); }
-    if (jump && p < old) { for (const d of PLANETS) if (W.lost?.has(d.id) && !W.byId(d.id)) { W.lost.delete(d.id); spawn(d); } }
-    if (jump) syncMoon(true); else if (idx >= 2) syncMoon(false);
+    if (jump && p < old) { for (const d of W.uni.planets) if (W.lost?.has(d.id) && !W.byId(d.id)) { W.lost.delete(d.id); spawn(d); } }
+    if (jump) syncMoon(true); else if (idx > theia) syncMoon(false);
   };
   W.lost = new Set();
-  function syncMoon(force) { const b = W.byId('earth'); if (!b) return; const has = b.moons.some(m => m.luna); if (W.p >= 1.35 && !has && (force || !W.theia)) { const m = addMoon(b, { r: .24, d: 2.6 }); m.luna = true; } if (W.p < 1 && has) { b.moons = b.moons.filter(m => { if (m.luna) scene.remove(m.mesh); return !m.luna; }); } }
+  const theia = SOLAR.eras.findIndex(e => e.ev === 'theia');
+  function syncMoon(force, now) { const b = W.uni.solar && W.byId('earth'); if (!b) return; const has = b.moons.some(m => m.luna); if ((now || W.p >= theia + .35) && !has && (force || !W.theia)) { const m = addMoon(b, { r: .24, d: 2.6 }); m.luna = true; } if (W.p < theia && has) { b.moons = b.moons.filter(m => { if (m.luna) scene.remove(m.mesh); return !m.luna; }); } }
   W.syncMoon = syncMoon;
 
   // --- 생태 ---
   W.eco = b => {
-    const base = b.id === 'earth' ? W.e : b.d.eco, k = clamp(W.p - 14.2), h2 = b.id === 'earth' ? 0 : k * clamp(1.4 - b.pos.length() / 55) * (W.p > 15.7 ? 0 : 1);
+    const base = b.d.home ? W.e : b.d.eco, big = clamp((W.sunR - 4.2) / 9), cold = W.sunPow < .3 ? .5 : 0, h2 = b.d.home ? 0 : big * clamp(1.4 - b.pos.length() / 55) - cold;
     const heat = clamp(base.heat + b.mod.heat + h2 + b.shock), water = clamp(base.water + b.mod.water) * clamp((1.02 - heat) * 7), air = clamp(base.air + b.mod.air);
     return { heat, water, air, cloud: clamp(base.cloud + b.mod.cloud, 0, 1.2) * (air > .1 ? 1 : 0) };
   };
   W.viable = b => { const e = W.eco(b); return e.water < .28 ? '물이 부족합니다' : e.air < .3 ? '대기가 부족합니다' : e.heat < .34 ? '너무 춥습니다' : e.heat > .72 ? '너무 뜨겁습니다' : ''; };
-  W.creature = b => b.id === 'earth' && !b.seeded ? (b.life > .1 ? W.era.creature : null) : b.life > .25 ? (b.id === 'earth' ? (W.era.creature ?? 'heir') : b.d.creature) : null;
+  W.creature = b => b.d.home && !b.seeded ? (b.life > .1 ? W.era.creature : null) : b.life > .25 ? (b.d.home ? (W.era.creature ?? (W.uni.solar ? 'heir' : b.d.creature)) : b.d.creature) : null;
   W.species = b => { const c = W.creature(b); return c ? GROUP[c] ?? [c] : []; };
 
   function look(b, dt, near) {
-    const e = W.eco(b), u = b.u, k = 1 - Math.exp(-dt * 1.4), earth = b.id === 'earth', bad = W.viable(b);
+    const e = W.eco(b), u = b.u, k = 1 - Math.exp(-dt * 1.4), earth = !!b.d.home, bad = W.viable(b);
     const target = earth && !b.seeded ? W.e.life * (bad && W.e.life > .5 ? .3 : 1) : b.seeded && !bad ? 1 : 0;
     const was = b.life; b.life = earth && !b.seeded ? lerp(b.life, target, k) : clamp(b.life + Math.sign(target - b.life) * dt / 14, 0, 1);
     if (b.seeded && was > .05 && b.life <= .05 && bad) { b.seeded = false; on('extinct', b); }
@@ -94,9 +97,9 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
   }
   // 가까이 볼 때만 고해상도로 굽는다
   W.detail = b => {
-    const m = b?.id === 'earth' ? Math.round(clamp(ERAS[W.idx].modern) * 20) / 20 : 0;
+    const now = Math.round(clamp(W.uni.eras[W.idx].modern) * 20) / 20, m = b?.id === 'earth' ? now : 0;
     if (b) { const key = b.seed + ':' + m; if (hiBody !== b || hiKey !== key) { if (hiBody && hiBody !== b) hiBody.u.uMap.value = hiBody.rt.texture; bakePlanet(renderer, hiRT, { kind: b.d.kind, seed: b.seed, modern: m }); b.u.uMap.value = hiRT.texture; hiBody = b; hiKey = key; if (b.modern !== m) { b.modern = m; bakePlanet(renderer, b.rt, { kind: b.d.kind, seed: b.seed, modern: m }); } } }
-    else { if (hiBody) { hiBody.u.uMap.value = hiBody.rt.texture; hiBody = null; } const E = W.byId('earth'), n = Math.round(clamp(ERAS[W.idx].modern) * 20) / 20; if (E && E.modern !== n) { E.modern = n; bakePlanet(renderer, E.rt, { kind: 2, seed: E.seed, modern: n }); } }
+    else { if (hiBody) { hiBody.u.uMap.value = hiBody.rt.texture; hiBody = null; } const E = W.byId('earth'), n = now; if (E && E.modern !== n) { E.modern = n; bakePlanet(renderer, E.rt, { kind: 2, seed: E.seed, modern: n }); } }
   };
 
   // --- 천체 조작 ---
@@ -145,19 +148,21 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
     on('roche', b);
   }
   W.addHole = (pos, white) => {
-    const same = W.holes.filter(h => h.white === white); if (same.length >= 2) dropHole(same[0]);
+    const same = W.holes.filter(h => h.white === white && !h.core); if (same.length >= 2) dropHole(same[0]);
     const g = makeHole(sky.userData.cube.texture, white, steps); g.position.copy(pos); scene.add(g);
     const h = { white, pos: pos.clone(), g, u: g.userData.u, gm: white ? -26 : 34, rs: .02, R: white ? .8 : .95, ko: white ? '화이트홀' : '블랙홀', hole: true, ate: 0 };
     h.u.uC.value = h.pos; W.holes.push(h); fx.wave(pos, 16, white ? [.7, .9, 1.4] : [1.2, .6, .25], 2.2); fx.burst(pos, { n: 700, speed: white ? 12 : 5, life: 2.4, size: .16, col: white ? [.7, .9, 1.5] : [1.3, .6, .2], flat: .9, r: white ? .2 : 5 }); return h;
   };
   function dropHole(h) { scene.remove(h.g); h.g.material.dispose(); W.holes = W.holes.filter(x => x !== h); on('gone', h); }
   W.evaporate = h => { h.evap = 1; };
+  // 초신성이 남긴 한가운데의 블랙홀. 별의 중력을 그대로 물려받는다
+  W.core = want => { const has = W.holes.find(h => h.core); if (want && !has) { const h = W.addHole(new THREE.Vector3(), false); h.core = true; h.gm = 0; h.R = 1.5; h.ko = W.uni.star + ' 블랙홀'; } else if (!want && has) dropHole(has); };
   W.impact = (target, r, cb) => { const a = Math.random() * 6.28; W.strike = { target, r, cb, t: 0, off: new THREE.Vector3(Math.cos(a), .25, Math.sin(a)).multiplyScalar(target.r * 14), g: null };
     const s = W.strike; const mat = planetMaterial({ c: ['#3a2a22', '#6a4a38', '#a08068'], map: moonRT.texture, uRelief: .25, uLava: r > .3 ? .5 : .3 }); s.g = new THREE.Mesh(moonGeo, mat); scene.add(s.g); };
 
   // --- 적분 ---
   function acc(p, out, self) {
-    const r2 = p.x * p.x + p.z * p.z, d = Math.sqrt(r2 + .2); out.set(p.x, 0, p.z).multiplyScalar(-GM / (d * d * d));
+    const r2 = p.x * p.x + p.z * p.z, d = Math.sqrt(r2 + .2); out.set(p.x, 0, p.z).multiplyScalar(-W.gm / (d * d * d));
     for (const h of W.holes) { const x = h.pos.x - p.x, z = h.pos.z - p.z, q = Math.sqrt(x * x + z * z + .5); const k = h.gm * Math.min(1, h.rs / h.R) / (q * q * q); out.x += x * k; out.z += z * k; }
     for (const b of W.bodies) { if (b === self || b.mass < .02) continue; const x = b.pos.x - p.x, z = b.pos.z - p.z, q = Math.sqrt(x * x + z * z + b.r * b.r); const k = b.mass * 1.6 / (q * q * q); out.x += x * k; out.z += z * k; }
     return out;
@@ -165,18 +170,20 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
   W.pull = (p, v, dt) => { acc(p, v2, null); v.addScaledVector(v2, dt); if (p.length() < W.sunR) return true; for (const h of W.holes) if (!h.white && p.distanceTo(h.pos) < h.rs * 1.2) return true; return false; };
 
   W.update = (dt, t, camera) => {
-    const sdt = dt * W.slow, n = Math.max(1, Math.ceil(sdt / .012)), h = sdt / n;
+    const sdt = dt * W.slow, n = W.crunch ? 0 : Math.max(1, Math.ceil(sdt / .012)), h = sdt / n;
+    if (W.crunch) for (const b of W.bodies) { const R = Math.hypot(b.pos.x, b.pos.z), a = Math.atan2(b.pos.z, b.pos.x) + dt * (1.2 + 16 * W.crunch / (1 + R * .12)), q = R * Math.exp(-dt * (.25 + 4.2 * W.crunch)); b.pos.set(Math.cos(a) * q, 0, Math.sin(a) * q); b.vel.set(0, 0, 0); b.r *= Math.exp(-dt * 1.3 * W.crunch); fx.burst(b.pos, { n: 3, speed: .8, life: .9, size: .1 * b.scale, col: [1.4, .9, .5], r: b.scale }); }
+    if (W.crunch) for (const o of W.holes) { o.pos.multiplyScalar(Math.exp(-dt * 3 * W.crunch)); o.R = Math.max(.1, o.R * Math.exp(-dt * 1.4 * W.crunch)); }
     for (let s = 0; s < n; s++) {
       for (const b of W.bodies) { if (b.held) continue; let k = 1; for (const o of W.holes) if (!o.white) k = Math.min(k, clamp((b.pos.distanceTo(o.pos) - o.rs) / 5, .25, 1)); b.clock = k;
         acc(b.pos, v1, b); b.vel.addScaledVector(v1, h * .5); b.pos.addScaledVector(b.vel, h); acc(b.pos, v1, b); b.vel.addScaledVector(v1, h * .5); b.vel.y = 0; b.pos.y *= 1 - h * 2; }
     }
-    clouds(sdt);
+    if (!W.crunch) clouds(sdt);
     // 만남
-    for (const b of [...W.bodies]) {
+    if (!W.crunch) for (const b of [...W.bodies]) {
       if (!b.alive) continue; const R = b.pos.length();
-      if (b.crush) { b.crush += dt / 2.6; const k = clamp(b.crush); b.r = b.r0 * (1 - .94 * k * k); b.crack = k; b.spinK = 1 + k * 26; fx.burst(b.pos, { n: 9, speed: -2.2 * b.r0, life: .9, size: .07 * b.r0, col: [1.3, .7, .3], mix: [.6, .8, 1.5], r: b.r0 * 2.2, base: b.vel }); if (k >= 1) { const p = b.pos.clone(), m = b.mass, f = b.crushed; if (PLANETS.some(d => d.id === b.id)) W.lost.add(b.id); removeBody(b); const h = W.addHole(p, false); h.gm = 16 + m * 45; h.R = .55 + Math.cbrt(m) * .7; h.ko = b.ko + ' 블랙홀'; f?.(h); continue; } }
+      if (b.crush) { b.crush += dt / 2.6; const k = clamp(b.crush); b.r = b.r0 * (1 - .94 * k * k); b.crack = k; b.spinK = 1 + k * 26; fx.burst(b.pos, { n: 9, speed: -2.2 * b.r0, life: .9, size: .07 * b.r0, col: [1.3, .7, .3], mix: [.6, .8, 1.5], r: b.r0 * 2.2, base: b.vel }); if (k >= 1) { const p = b.pos.clone(), m = b.mass, f = b.crushed; if (mine(b)) W.lost.add(b.id); removeBody(b); const h = W.addHole(p, false); h.gm = 16 + m * 45; h.R = .55 + Math.cbrt(m) * .7; h.ko = b.ko + ' 블랙홀'; f?.(h); continue; } }
       if (b.dying) { b.dying += dt; b.crack = clamp(b.dying / 1.3); fx.burst(b.pos, { n: 6, speed: 2 * b.r, life: 1, size: .06 * b.r, col: [1.4, .5, .1], r: b.r, base: b.vel }); if (b.dying > 1.35) { boom(b); continue; } }
-      if (R < W.sunR + b.r * .3 && !b.held) { fx.burst(b.pos, { n: 700, speed: 9, life: 2.4, size: .2, col: [1.6, .8, .3], r: b.r }); if (PLANETS.some(d => d.id === b.id)) W.lost.add(b.id); removeBody(b); on('sun', b); continue; }
+      if (R < W.sunR + b.r * .3 && !b.held) { fx.burst(b.pos, { n: 700, speed: 9, life: 2.4, size: .2, col: [1.6, .8, .3], r: b.r }); if (mine(b)) W.lost.add(b.id); removeBody(b); on('sun', b); continue; }
       if (R > 170 && !b.held) { on('escape', b); removeBody(b); continue; }
       b.stretch = 0;
       for (const o of W.holes) { const d = b.pos.distanceTo(o.pos);
@@ -185,11 +192,12 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
         if (d < 7) { b.stretch = clamp((7 - d) / 6) * 1.1; b.toHole = o; if (!b.held) { b.vel.multiplyScalar(1 - dt * .55); b.vel.addScaledVector(v1.copy(o.pos).sub(b.pos).normalize(), dt * 5); fx.burst(b.pos, { n: 5, speed: 1, life: 1.4, size: .08 * b.r, col: [1.3, .6, .2], r: b.r, base: v1.multiplyScalar(6) }); } }
         if (d < o.rs * 1.25 + b.r * .3 && !b.held) { const w = W.holes.find(x => x.white);
           if (w) { const a = Math.random() * 6.28; b.pos.set(w.pos.x + Math.cos(a) * 2.6, 0, w.pos.z + Math.sin(a) * 2.6); b.vel.set(Math.cos(a), 0, Math.sin(a)).multiplyScalar(5.5); b.near = 0; fx.wave(w.pos, 12, [.7, .9, 1.5], 1.8); fx.burst(w.pos, { n: 800, speed: 10, life: 2.5, size: .15, col: [.7, .95, 1.6], flat: .8 }); fillFlat(b); on('worm', b, w); }
-          else { o.ate++; o.gm += b.mass * 22 + 1.5; o.R = Math.min(2.2, o.R + .12 + b.mass * .4); fx.wave(o.pos, 10, [1.3, .6, .2], 1.5); if (PLANETS.some(q => q.id === b.id)) W.lost.add(b.id); removeBody(b); on('eaten', b, o); }
+          else { o.ate++; o.gm += b.mass * 22 + 1.5; o.R = Math.min(2.2, o.R + .12 + b.mass * .4); fx.wave(o.pos, 10, [1.3, .6, .2], 1.5); if (mine(b)) W.lost.add(b.id); removeBody(b); on('eaten', b, o); }
           break; }
       }
       if (!b.alive) continue;
       for (const c of W.bodies) { if (c === b || !c.alive || !b.alive) continue; const d = b.pos.distanceTo(c.pos);
+        if (d < (b.r + c.r) * .92 && !b.held && !c.held && !b.crush && !c.crush && W.uni.twist.anti && !b.dying && !c.dying) { v1.copy(b.pos).lerp(c.pos, .5); const k = b.r + c.r; fx.wave(v1, k * 15, [.55, .5, .8], 2.4); fx.burst(v1, { n: 1800, speed: 16, life: 2.6, size: .16 * k, col: [1.5, 1.4, 1.8], mix: [1.6, 1.2, .7], r: k * .4 }); for (const o of [b, c]) { if (mine(o)) W.lost.add(o.id); removeBody(o); } on('annihil', b, c); break; }
         if (d < (b.r + c.r) * .92 && !b.held && !c.held && !b.crush && !c.crush) { const rel = v1.copy(b.vel).sub(c.vel).length(); if (rel > 9.5 && Math.min(b.r, c.r) > .3 && !b.pulling && !c.pulling) { on('smash', b, c); W.explode(b.r < c.r ? b : c, 1); (b.r < c.r ? b : c).dying = 1.3; (b.r < c.r ? c : b).shock = .8; b.vel.lerp(c.vel, .2); } else if (!b.dying && !c.dying) W.merge(b, c); break; }
         if (b.pulling === c) { v1.copy(c.pos).sub(b.pos); const l = v1.length(); b.vel.lerp(v1.multiplyScalar((5 + l * .8) / l).add(c.vel), 1 - Math.exp(-dt * 3)); }
         if (b.r < c.r * .32 && d < c.r * 2.1 && !b.held && !b.pulling && b.small !== 0 && b.d.small) { W.bodies.includes(b) && addMoonFrom(c, b); break; } }
@@ -198,18 +206,18 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
       else { const k = 1 - s.t; s.g.position.copy(b.pos).addScaledVector(s.off, k * k * .3 + k * .7); s.g.scale.setScalar(s.r); s.g.rotation.y += dt; fx.burst(s.g.position, { n: 8, speed: 1, life: 1.2, size: s.r * .22, col: [1.4, .6, .2], r: s.r * .6, base: b.vel }); shade(s.g, s.g.position, s.r); } }
     for (const b of W.bodies) {
       look(b, dt); b.spin += dt * b.d.spin * (b.clock ?? 1) * 1.3 * (b.spinK ?? 1); b.scale = lerp(b.scale, b.r, 1 - Math.exp(-dt * 2.4));
-      const g = b.g; g.position.copy(b.pos); b.ball.rotation.y = b.spin; g.scale.setScalar(b.scale);
+      const g = b.g; g.position.copy(b.pos); b.ball.rotation.y = b.spin; const sc = b.scale * W.vis; g.scale.setScalar(Math.max(sc, 1e-4)); b.tr.material.uniforms.uA.value = .5 * W.vis * (1 - W.crunch);
       if (b.stretch > .02 && b.toHole) { const a = Math.atan2(b.toHole.pos.z - b.pos.z, b.toHole.pos.x - b.pos.x); g.rotation.set(0, -a, 0); g.scale.set(b.scale * (1 + b.stretch * 2.2), b.scale * (1 - b.stretch * .55), b.scale * (1 - b.stretch * .55)); } else g.rotation.set(0, 0, b.d.tilt ?? .3);
       g.updateMatrixWorld(true); shade(b.ball, b.pos, b.scale); b.u.uRingN.value.set(0, 1, 0).applyEuler(g.rotation);
       if (b.ring?.userData.grow) { const a = b.ring.material.uniforms.uAlpha; a.value = Math.min(1, a.value + dt * .25); }
       b.ti += sdt; if (b.ti > b_dt(b) || b.held) { b.ti = 0; const a = b.tr.geometry.attributes.position; a.array.copyWithin(0, 3); a.setXYZ(TN - 1, b.pos.x, b.pos.y, b.pos.z); a.needsUpdate = true; }
-      for (const m of [...b.moons]) { if (m.fall) { m.d -= dt * b.r * .8; if (m.d < b.r * 1.55) { toRing(b, m); continue; } } m.k = Math.min(1, m.k + dt * .8); m.a += sdt * 1.5 * Math.pow(m.d / b.r / 2, -1.5); const y = Math.sin(m.a) * m.inc; m.mesh.position.set(b.pos.x + Math.cos(m.a) * m.d, b.pos.y + y * m.d, b.pos.z + Math.sin(m.a) * m.d); m.mesh.scale.setScalar(m.r * m.k); m.mesh.rotation.y = -m.a; shade(m.mesh, m.mesh.position, m.r); }
+      for (const m of [...b.moons]) { if (m.fall) { m.d -= dt * b.r * .8; if (m.d < b.r * 1.55) { toRing(b, m); continue; } } m.k = Math.min(1, m.k + dt * .8); m.a += sdt * 1.5 * Math.pow(m.d / b.r / 2, -1.5); const y = Math.sin(m.a) * m.inc; m.mesh.position.set(b.pos.x + Math.cos(m.a) * m.d, b.pos.y + y * m.d, b.pos.z + Math.sin(m.a) * m.d); m.mesh.scale.setScalar(Math.max(m.r * m.k * W.vis * (1 - W.crunch), 1e-4)); m.mesh.rotation.y = -m.a; shade(m.mesh, m.mesh.position, m.r); }
     }
     for (const o of [...W.holes]) { if (o.evap) { o.R -= dt * .55; fx.burst(o.pos, { n: 14, speed: 8, life: 1.2, size: .1, col: [1, 1, 1.4], r: o.rs }); if (o.R < .06) { fx.wave(o.pos, 22, [1.4, 1.4, 1.6], 1.6); fx.burst(o.pos, { n: 1200, speed: 18, life: 2, size: .16, col: [1.3, 1.3, 1.6] }); dropHole(o); on('evap', o); continue; } }
       o.rs = lerp(o.rs, o.R, 1 - Math.exp(-dt * (o.evap ? 9 : 2.2))); o.g.position.copy(o.pos); o.g.scale.setScalar(o.rs * 14.2); o.u.uRs.value = o.rs; o.u.uTime.value = t;
       if (o.white && Math.random() < dt * 40) { const a = Math.random() * 6.28; v1.set(Math.cos(a), 0, Math.sin(a)); fx.emit(v2.copy(o.pos).addScaledVector(v1, o.rs), v1.clone().multiplyScalar(9).setY((Math.random() - .5) * 5), [.6, .85, 1.5], 2.4, .14); } }
-    const su = sun.userData; su.u.uTime.value = t; su.u.uR.value = W.sunR; su.u.uPow.value = W.sunPow; su.ball.scale.setScalar(W.sunR); sun.updateMatrixWorld(true);
-    c1.copy(su.u.uHot.value).lerp(c2.setRGB(1, 1, 1), .35); const br = W.sunPow * (W.sunR > 6 ? 1.35 : 1) * (W.p > 15.8 ? .5 : 1); SUN.col.copy(c1).multiplyScalar(br * 1.85);
+    const su = sun.userData; su.u.uTime.value = t; const cr = W.crunch, sR = Math.max(lerp(W.sunR, 1.1, cr) * W.glow, .02); su.u.uR.value = sR; su.u.uPow.value = lerp(W.sunPow, 2.4, cr * cr) * Math.min(1, W.glow) * (1 + W.flare * 3); if (cr) { su.u.uHot.value.lerp(c2.setRGB(1, 1, 1), cr * .1); su.u.uCol.value.lerp(c2.setRGB(1, .8, .5), cr * .1); } su.ball.scale.setScalar(sR); su.look?.(t, W, sR); sun.updateMatrixWorld(true);
+    c1.copy(su.u.uHot.value).lerp(c2.setRGB(1, 1, 1), .35); const br = Math.min(1, W.glow) * lerp(W.sunPow, 1.2, cr) * (W.sunR > 6 ? 1.35 : 1) * (W.sunR < 1 && W.uni.type !== 'pulsar' ? .5 : 1); SUN.col.copy(c1).multiplyScalar(br * 1.85);
   };
   function addMoonFrom(c, b) { const p = b.pos.clone(); removeBody(b); if (c.moons.length > 7) return; const m = addMoon(c, { r: b.r, d: Math.max(p.distanceTo(c.pos), c.r * 1.8), a: Math.atan2(p.z - c.pos.z, p.x - c.pos.x) }); m.k = 1; on('capture', c); }
   function fillFlat(b) { const a = b.tr.geometry.attributes.position; for (let i = 0; i < TN; i++) a.setXYZ(i, b.pos.x, 0, b.pos.z); a.needsUpdate = true; }

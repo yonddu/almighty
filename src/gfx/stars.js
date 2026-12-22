@@ -10,11 +10,11 @@ vec3 doppler(vec3 c,float D){float k=clamp(log2(D),-2.5,2.5);return c*vec3(exp(-
 
 export function makeSky(renderer, size) {
   const cube = cubeTarget(size); bakeSky(renderer, cube);
-  const g = new THREE.Group();
+  const g = new THREE.Group(), dim = { value: 1 };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uSky: { value: cube.texture }, ...WARP },
+    side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uSky: { value: cube.texture }, uDim: dim, ...WARP },
     vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position*10.,1.);gl_Position=p;}',
-    fragmentShader: 'uniform samplerCube uSky;varying vec3 vD;' + REL + 'void main(){vec3 d=normalize(vD);float D=1.;if(uBeta>.001)d=aberr(d,-uBeta,D);gl_FragColor=vec4(doppler(textureCube(uSky,d).rgb,1./D),1.);}' }));
+    fragmentShader: 'uniform samplerCube uSky;uniform float uDim;varying vec3 vD;' + REL + 'void main(){vec3 d=normalize(vD);float D=1.;if(uBeta>.001)d=aberr(d,-uBeta,D);gl_FragColor=vec4(doppler(textureCube(uSky,d).rgb,1./D)*uDim*uDim,1.);}' }));
   dome.renderOrder = -10; dome.frustumCulled = false;
   const n = 7000, p = new Float32Array(n * 3), c = new Float32Array(n * 3), s = new Float32Array(n), v = new THREE.Vector3(), N = new THREE.Vector3(.35, .86, -.36).normalize();
   const tint = [[.62, .74, 1], [.8, .88, 1], [1, .97, .92], [1, .84, .62], [1, .62, .42]];
@@ -24,11 +24,14 @@ export function makeSky(renderer, size) {
     s[i] = 1.2 + m * 2.2; for (let k = 0; k < 3; k++) c[i * 3 + k] = t[k] * (.16 + m * 3.4 + Math.random() * .25);
   }
   const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(p, 3)); b.setAttribute('color', new THREE.BufferAttribute(c, 3)); b.setAttribute('size', new THREE.BufferAttribute(s, 1));
-  const pts = new THREE.Points(b, new THREE.ShaderMaterial({ depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uPx: { value: 1 }, ...WARP },
-    vertexShader: 'attribute vec3 color;attribute float size;varying vec3 vC;uniform float uPx;' + REL + 'void main(){vec3 d=position;float D=1.;if(uBeta>.001)d=aberr(d,uBeta,D);vC=uBeta>.001?doppler(color,D):color;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*d*10.,1.);gl_PointSize=size*uPx;}',
+  const pts = new THREE.Points(b, new THREE.ShaderMaterial({ depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uPx: { value: 1 }, uDim: dim, ...WARP },
+    vertexShader: 'attribute vec3 color;attribute float size;varying vec3 vC;uniform float uPx,uDim;' + REL + 'void main(){vec3 d=position;float D=1.;if(uBeta>.001)d=aberr(d,uBeta,D);vC=uBeta>.001?doppler(color,D):color;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*d*10.,1.);gl_PointSize=size*uPx;if(uDim<1.){float r=fract(size*91.7+color.x*37.)*.86;vC*=smoothstep(r,r+.04,uDim)*(1.+5.*exp(-pow((uDim-r-.05)*22.,2.)));}}',
     fragmentShader: 'varying vec3 vC;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vC*exp(-r*r*3.5)*step(r,1.),1.);}' }));
   pts.renderOrder = -9; pts.frustumCulled = false;
-  g.add(dome, pts); g.userData = { cube, pts };
+  g.add(dome, pts); const p0 = p.slice(), q = new THREE.Quaternion();
+  // 우주가 바뀌면 은하수의 결과 별자리를 함께 바꾼다
+  const rebake = s => { bakeSky(renderer, cube, s); q.setFromUnitVectors(N, new THREE.Vector3(.35 + Math.sin(s.seed * 2) * .7, .86, -.36 + Math.sin(s.seed * 3.1) * .6).normalize()); for (let i = 0; i < n; i++) v.fromArray(p0, i * 3).applyQuaternion(q).toArray(p, i * 3); b.attributes.position.needsUpdate = true; };
+  g.userData = { cube, pts, dim, rebake };
   return g;
 }
 
@@ -51,6 +54,20 @@ void main(){float r=length(vP);if(r>7.)discard;vec2 q=vP/r;float n=fbm(vec3(q*2.
  float fl=exp(-abs(vP.y)*22.)*exp(-abs(vP.x)*.62)*.34;
  gl_FragColor=vec4((mix(uCol,uHot,exp(-x*1.6))*a*1.35+uHot*fl)*uPow,1.);}` }));
   cor.renderOrder = 3; cor.frustumCulled = false;
-  g.add(ball, cor); g.userData = { u, ball };
+  const A = new THREE.Group(); A.add(ball, cor); g.add(A);
+  // 쌍둥이 별의 짝: 같은 모양에 따로 노는 빛깔과 크기
+  const u2 = { uTime: u.uTime, uCol: { value: new THREE.Color('#ff2a10') }, uHot: { value: new THREE.Color('#ff9a5a') }, uR: { value: 1.4 }, uPow: { value: 1 } }, B = new THREE.Group();
+  const own = m => { const c = m.clone(); c.uniforms = u2; return c; }, ball2 = new THREE.Mesh(ball.geometry, own(ball.material)), cor2 = new THREE.Mesh(cor.geometry, own(cor.material)); cor2.renderOrder = 3; cor2.frustumCulled = false; B.add(ball2, cor2); B.visible = false; g.add(B);
+  // 펄서의 두 줄기 전파 등대
+  const bu = { uTime: u.uTime, uK: { value: 0 } }, beams = new THREE.Group(), cone = new THREE.CylinderGeometry(5.2, .12, 58, 40, 1, true).translate(0, 29, 0);
+  for (const s of [1, -1]) { const m = new THREE.Mesh(cone, new THREE.ShaderMaterial({ uniforms: bu, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vU;varying vec3 vN,vV;void main(){vU=uv;vec4 v=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-v.xyz;gl_Position=projectionMatrix*v;}', fragmentShader: NOISE + 'varying vec2 vU;varying vec3 vN,vV;uniform float uTime,uK;void main(){float f=pow(abs(dot(normalize(vN),normalize(vV))),1.6),n=vn(vec3(vU.x*18.,vU.y*7.-uTime*5.,1.));gl_FragColor=vec4(vec3(.35,.8,1.5)*f*(.45+.8*n)*pow(1.-vU.y,1.7)*uK,1.);}' })); m.rotation.z = s > 0 ? 0 : Math.PI; m.renderOrder = 3; beams.add(m); }
+  beams.visible = false; g.add(beams); const ax = new THREE.Vector3(.35, 1, .2).normalize(), up = new THREE.Vector3(0, 1, 0), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(.8, .55, .2).normalize());
+  const look = (t, W, sR) => {
+    const two = W.uni.type === 'binary' && W.sunR < 6 && W.sunR > 1, one = W.uni.type === 'pulsar'; A.position.set(0, 0, 0); B.visible = two; beams.visible = one;
+    if (two) { const a = t * .8, k = Math.min(1, W.glow) * (1 - W.crunch); A.position.set(Math.cos(a) * 2.5 * k, 0, Math.sin(a) * 2.5 * k); B.position.set(-Math.cos(a) * 5 * k, 0, -Math.sin(a) * 5 * k); const r = Math.max(1.5 * W.glow * (1 - W.crunch), .02); u2.uR.value = r; ball2.scale.setScalar(r); u2.uPow.value = u.uPow.value * .9; }
+    if (one) { bu.uK.value = 1.1 * Math.min(1, W.glow) * (1 - W.crunch) * Math.min(1, W.sunPow) * (W.sunPow < .4 ? 0 : 1); beams.quaternion.copy(q0.setFromAxisAngle(ax, t * (W.p > W.uni.eras.length - 3 ? .5 : 2.4))).multiply(q1); }
+    A.visible = !W.era?.core;
+  };
+  g.userData = { u, ball, look };
   return g;
 }

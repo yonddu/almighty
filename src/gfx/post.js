@@ -9,9 +9,9 @@ export function makePost(renderer, scene, camera, samples) {
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples });
   const comp = new EffectComposer(renderer, rt), rp = new RenderPass(scene, camera), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .26, .55, 1);
   const fin = new ShaderPass(new THREE.ShaderMaterial({
-    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 }, uTunnel: { value: 0 }, uWhite: { value: 0 }, uFlash: { value: 0 }, uAsp: { value: 1 }, uExp: { value: 1 }, uFade: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } },
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 }, uTunnel: { value: 0 }, uBang: { value: 0 }, uBT: { value: 0 }, uWhite: { value: 0 }, uFlash: { value: 0 }, uAsp: { value: 1 }, uExp: { value: 1 }, uFade: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } },
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: NOISE + /* glsl */`varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uTime,uWarp,uTunnel,uWhite,uFlash,uAsp,uExp,uFade;uniform vec3 uTint;
+    fragmentShader: NOISE + /* glsl */`varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uBang,uBT,uTime,uWarp,uTunnel,uWhite,uFlash,uAsp,uExp,uFade;uniform vec3 uTint;
 vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.432951)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
 vec3 streaks(vec2 p,float k){vec3 c=vec3(0.);for(int l=0;l<3;l++){float fl=float(l),n=70.+50.*fl;float r=length(p),a=(atan(p.y,p.x)/6.2831853+.5)*n;float id=floor(a);float h=h21(vec2(id,fl+3.));
  float z=fract(h*17.+uTime*(1.1+h)*.9-.32*log(r+.02));float w=smoothstep(.5,.0,abs(fract(a)-.5)*(1.4+1.5*h));
@@ -20,9 +20,17 @@ vec3 tunnel(vec2 p){float r=length(p)+1e-3,a=atan(p.y,p.x)+.35*sin(uTime*.4+1./r
  float n=fbm(q,5),g=pow(1.-abs(vn(q*vec3(2.2,2.2,.8)+n*3.)*2.-1.),6.);
  vec3 c=mix(vec3(.02,.05,.2),vec3(.5,.16,.05),n)*n*1.5+vec3(.5,.75,1.4)*g*.9+vec3(1.5,.8,.35)*pow(g,3.);
  c*=smoothstep(.0,.35,r)*1.3;c+=mix(vec3(0.),vec3(3.,3.4,4.),uWhite)*exp(-r*r*mix(60.,3.,uWhite));return c;}
+vec3 plasma(float k){return vec3(.55,.05,.008)*smoothstep(.02,.4,k)+vec3(.8,.26,.03)*smoothstep(.3,.72,k)*.9+vec3(1.1,.8,.42)*smoothstep(.66,1.05,k)*1.3+vec3(.8,1.,1.7)*smoothstep(1.,1.45,k)*2.4;}
+// 갓 태어난 우주. 공간이 늘어나는 만큼 무늬가 커지고 식으면서 흰빛에서 붉은빛으로, 마침내 어둠으로 간다
+vec3 bang(vec2 p,float t){float r=length(p)+1e-4,R=2.6*(1.-exp(-t*2.6)),tt=t*.35;vec2 q=p/(1.+t*.5)*8.;
+ vec2 w=vec2(fbm(vec3(q,tt),4),fbm(vec3(q+5.2,tt+3.),4))-.5;float n=fbm(vec3(q+w*3.4,tt*1.6+7.),6),f=1.-abs(vn(vec3(q*2.2+w*6.,tt*2.))*2.-1.);
+ float k=mix(1.3,.3,1.-exp(-t*.62))+(n-.5)*mix(.9,1.3,smoothstep(.4,3.,t))+pow(f,5.)*.25*smoothstep(5.,1.5,t)+exp(-r*r*mix(14.,1.6,clamp(t*.35,0.,1.)))*.5*smoothstep(4.,0.,t);
+ k=mix(k,(n-.38)*2.1,smoothstep(4.6,5.8,t)*.8)*(1.-smoothstep(5.8,8.3,t));vec3 c=plasma(k)*smoothstep(R,R-.4,r)+vec3(1.4,1.2,1.)*exp(-pow((r-R)*7.,2.))*3.*smoothstep(2.5,0.,t);
+ vec2 d=p/r;c+=vec3(1.3,.9,.6)*pow(vn(vec3(d*11.,t*1.6)),3.)*exp(-t*.9)*2.4/(.35+r*2.)*smoothstep(0.,.3,r);return c;}
 void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.),c=vUv-.5;float r2=dot(c,c);vec3 col;
  if(uWarp>.01){col=vec3(0.);for(int i=0;i<7;i++){float s=1.-uWarp*.16*float(i)/7.;col+=texture2D(tDiffuse,.5+c*s).rgb;}col/=7.;col+=streaks(p,uWarp*1.6)+vec3(.6,.8,1.)*exp(-dot(p,p)*26.)*uWarp*uWarp*1.6;}
  else{vec2 ca=c*r2*.011;col=vec3(texture2D(tDiffuse,vUv+ca).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-ca).b);}
+ if(uBang>.001)col=mix(col,bang(p,uBT),uBang);
  if(uTunnel>.001)col=mix(col,tunnel(p),uTunnel);
  col*=1.+uFlash*2.2;col+=uFlash*uFlash*vec3(1.1,1.02,.9)*2.2;
  col*=uTint*uExp*(1.-r2*.62);col=aces(col*1.35);
