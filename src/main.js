@@ -264,7 +264,7 @@ export function tick(dt) {
 }
 export function draw() { post.comp.render(); }
 function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden || !ready) return; const dt = Math.min(raw, .05); tick(dt); draw();
+  requestAnimationFrame(loop); const raw = Math.max(0, (now - last) / 1000); last = now; if (document.hidden || !ready) return; const dt = Math.min(raw, .05); tick(dt); draw();
   // 느린 기기에서는 해상도를 낮춰 부드러움을 지킨다
   if (raw < .25) { frames++; slowF += raw; if (frames >= 50) { const a = slowF / frames; if (a > 1 / 34 && dpr > .75) { dpr = Math.max(.75, dpr * .85); resize(); } frames = slowF = 0; } }
 }
