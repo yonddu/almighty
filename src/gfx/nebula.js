@@ -25,15 +25,19 @@ void main(){vec3 ro=(cameraPosition-uC)/uR,rd=normalize(vW-cameraPosition);float
 }
 
 // 갓 태어난 별을 도는 먼지 원반. 안쪽이 빨리 도는 흐름을 두 겹의 위상으로 이어 붙이고, 행성이 자라는 자리마다 틈이 벌어진다
-export function makeDisk() {
-  const u = { uT: { value: 0 }, uA: { value: 0 }, uGap: { value: 0 }, uG: { value: new Float32Array(9) }, uC: { value: new THREE.Color('#ffb060') } };
+// 결은 극좌표 그림 한 장에 구워 두고 매 프레임에는 읽기만 한다
+export function makeDisk(renderer) {
+  const rt = new THREE.WebGLRenderTarget(1024, 512, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping }), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: NOISE + /* glsl */`varying vec2 vU;float layer(float R,float a,float s){vec2 q=vec2(cos(a),sin(a))*R;float n=fbm(vec3(q*.11,s),4);return pow(fbm(vec3(q*.34+n*3.,n*2.+s),5),2.)*3.2+pow(1.-abs(vn(vec3(q*.6+n*5.,3.+s))*2.-1.),6.)*.5*n;}
+void main(){float R=vU.y*62.,a=vU.x*6.2831853;gl_FragColor=vec4(layer(R,a,0.),layer(R,a,7.),.55+.7*vn(vec3(R*.9,1.,2.))+.4*vn(vec3(R*2.7,5.,2.)),1.);}` })); quad.frustumCulled = false;
+  const old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(quad, new THREE.Camera()); renderer.setRenderTarget(old); quad.geometry.dispose(); quad.material.dispose();
+  const u = { uN: { value: rt.texture }, uT: { value: 0 }, uA: { value: 0 }, uGap: { value: 0 }, uG: { value: new Float32Array(9) }, uC: { value: new THREE.Color('#ffb060') } };
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2).scale(62, 1, 62), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     vertexShader: 'varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: NOISE + /* glsl */`varying vec2 vP;uniform float uT,uA,uGap,uG[9];uniform vec3 uC;
-float layer(float R,float a,float s){a+=s*9.*pow(R/8.+.4,-1.5)+2.2*log(R+2.);vec2 q=vec2(cos(a),sin(a))*R;float n=fbm(vec3(q*.11,s*.2),4);return pow(fbm(vec3(q*.34+n*3.,n*2.),5),2.)*3.2+pow(1.-abs(vn(vec3(q*.6+n*5.,3.))*2.-1.),6.)*.5*n;}
+    fragmentShader: /* glsl */`varying vec2 vP;uniform sampler2D uN;uniform float uT,uA,uGap,uG[9];uniform vec3 uC;
 void main(){float R=length(vP);if(R>62.)discard;float a=atan(vP.y,vP.x),p=fract(uT*.06),q=fract(p+.5);
- float d=mix(layer(R,a,p-.5),layer(R,a,q-.5+7.),abs(p*2.-1.));d*=.55+.7*vn(vec3(R*.9,1.,2.))+.4*vn(vec3(R*2.7,5.,2.));
- float g=1.;for(int i=0;i<9;i++)if(uG[i]>0.){float w=.5+uG[i]*.03;g*=1.-uGap*.92*exp(-pow((R-uG[i])/w,2.));}
+ float w=9.*pow(R/8.+.4,-1.5),k0=a+2.2*log(R+2.);vec3 A=texture2D(uN,vec2((k0+w*(p-.5))/6.2831853,R/62.)).rgb,B=texture2D(uN,vec2((k0+w*(q-.5))/6.2831853,R/62.)).rgb;float d=mix(A.r,B.g,abs(p*2.-1.))*A.b;
+ float g=1.;for(int i=0;i<9;i++)if(uG[i]>0.){float z=(R-uG[i])/(.5+uG[i]*.03);g*=1.-uGap*.92*exp(-z*z);}
  float k=smoothstep(3.2,6.,R)*smoothstep(62.,30.,R);vec3 c=mix(uC*.85,vec3(.5,.13,.045),smoothstep(5.,22.,R));c=mix(c,vec3(.07,.075,.16),smoothstep(20.,52.,R));
  gl_FragColor=vec4(c*d*g*k*(.52+3.6/(R+3.))*uA*1.5,1.);}` }));
   m.renderOrder = 1; m.visible = false; m.frustumCulled = false; m.userData = { u };
