@@ -1,7 +1,7 @@
 // 모든 소리는 파일 없이 WebAudio 로 그 자리에서 만든다.
 export function makeAudio() {
-  let ac, master, music, prayer, verb, noise, drone, chord = 0, next = 0, pv = [], ready = false;
-  const A = { music: true, prayer: true, crowd: 0, near: 0, ctx: () => ac, muffle: () => { } };
+  let ac, master, music, prayer, slide, wind, verb, noise, drone, chord = 0, next = 0, pv = [], ready = false;
+  const A = { music: true, prayer: true, crowd: 0, near: 0, glide: 0, depth: 0, ctx: () => ac, muffle: () => { } };
   const CH = [[55, 82.4, 110, 164.8, 220, 246.9], [43.65, 87.3, 130.8, 174.6, 220, 329.6], [49, 73.4, 98, 146.8, 196, 293.7], [41.2, 82.4, 123.5, 164.8, 196, 246.9]];
   const VOW = [[730, 1090], [270, 2290], [300, 870], [530, 1840], [570, 840], [440, 1020]];
   const g = (v, to) => { const n = ac.createGain(); n.gain.value = v; n.connect(to); return n; };
@@ -12,6 +12,8 @@ export function makeAudio() {
     const comp = ac.createDynamicsCompressor(), lid = ac.createBiquadFilter(); lid.type = 'lowpass'; lid.frequency.value = 20000; comp.connect(lid).connect(dest); A.muffle = k => lid.frequency.setTargetAtTime(k ? 420 : 20000, ac.currentTime, k ? .5 : .25); master = g(.9, comp); verb = ac.createConvolver(); verb.buffer = ir; verb.connect(g(.5, master));
     music = g(.34, master); const mv = g(.5, verb); music.connect(mv);
     drone = CH[0].map((f, i) => [-1, 1].map(s => { const o = ac.createOscillator(), fl = ac.createBiquadFilter(), a = g(0, music); o.type = i < 2 ? 'sine' : 'sawtooth'; o.frequency.value = f; o.detune.value = s * (4 + i); fl.type = 'lowpass'; fl.frequency.value = 260 + i * 90; const l = ac.createOscillator(), lg = g(90, fl.frequency); l.frequency.value = .03 + i * .017; l.connect(lg); l.start(); o.connect(fl).connect(a); o.start(); a.gain.value = i < 2 ? .16 : .05; return o; }));
+    // 크기를 오르내리는 동안 흐르는 바람. 빠를수록 크고, 작은 곳일수록 높다
+    { const n = ac.createBufferSource(); slide = ac.createBiquadFilter(); slide.type = 'bandpass'; slide.Q.value = 1.1; slide.frequency.value = 300; wind = g(0, master); wind.connect(verb); n.buffer = noise; n.loop = true; n.connect(slide).connect(wind); n.start(); }
     // 기도: 숨소리와 성대음을 모음 공명으로 걸러 웅얼거리는 군중을 만든다
     prayer = g(0, master); prayer.connect(g(.9, verb));
     for (let i = 0; i < 9; i++) { const o = ac.createOscillator(), n = ac.createBufferSource(), f1 = ac.createBiquadFilter(), f2 = ac.createBiquadFilter(), e = ac.createGain(), p = ac.createStereoPanner(), ng = ac.createGain(), og = ac.createGain();
@@ -23,6 +25,7 @@ export function makeAudio() {
   A.update = () => {
     if (!ready) return; const t = ac.currentTime;
     music.gain.setTargetAtTime(A.music ? .34 : 0, t, .4);
+    wind.gain.setTargetAtTime(A.music ? Math.min(.2, A.glide * .42) : 0, t, .16); slide.frequency.setTargetAtTime(220 + 900 * A.depth + 1500 * Math.min(1, A.glide), t, .2);
     prayer.gain.setTargetAtTime(A.prayer && A.crowd > .02 ? Math.min(1.1, .22 + A.crowd * .4 + A.near * .5) : 0, t, .6);
     if (t > next) { next = t + 11; chord = (chord + 1) % 4; drone.forEach((p, i) => p.forEach(o => o.frequency.setTargetAtTime(CH[chord][i], t, 2.2))); if (A.music) for (let i = 0; i < 3; i++) bell(CH[chord][3 + (Math.random() * 3 | 0)] * 2, t + 1.5 + i * 2.4 + Math.random(), .05); }
     for (const v of pv) if (t > v.t) { // 한 음절씩
@@ -34,10 +37,10 @@ export function makeAudio() {
   const nz = (f0, f1, t, d, vol, q = .7, type = 'lowpass') => { const n = ac.createBufferSource(), f = ac.createBiquadFilter(), a = g(0, master); n.buffer = noise; n.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vol, t + Math.min(.05, d * .3)); a.gain.exponentialRampToValueAtTime(.0008, t + d); n.connect(f).connect(a); a.connect(verb); n.start(t, Math.random()); n.stop(t + d + .1); };
   function bell(f, t, v) { [1, 2.01, 3.02, 4.9].forEach((m, i) => osc('sine', f * m, f * m * .999, t, 3.2 / (i + 1), v / (i + 1), verb)); }
   const S = {
-    // 단계 사이: 빨려 드는 바람, 쿵 닿는 소리, 눌렸다 튕기는 소리, 출렁이는 여운
-    suck: t => { nz(260, 6800, t + .1, .62, .5, 1.6, 'bandpass'); osc('sine', 70, 340, t + .1, .6, .34); osc('sawtooth', 40, 190, t + .14, .56, .07); }, land: t => { osc('sine', 128, 34, t, .5, .8); nz(2600, 120, t, .55, .32); osc('sine', 392, 384, t + .02, .9, .05, verb); },
-    spring: t => { osc('triangle', 90, 620, t, .13, .22); nz(5200, 260, t + .1, .62, .5, 1.3, 'bandpass'); osc('sine', 540, 88, t + .1, .5, .3); }, bounce: t => { for (let i = 0; i < 4; i++) osc('sine', 168 - i * 9, 118 - i * 7, t + i * .13, .15, .34 * Math.pow(.58, i)); nz(1500, 200, t, .3, .14); },
-    plop: t => { osc('sine', 240, 940, t, .09, .4); osc('sine', 900, 380, t + .07, .3, .16, verb); nz(1800, 500, t, .22, .12); }, bloop: t => { osc('sine', 330, 760, t, .1, .22); osc('sine', 700, 420, t + .08, .2, .1, verb); }, pluck: t => { [147, 220, 294, 440, 587].forEach((f, i) => { osc('sawtooth', f, f * .998, t + i * .07, 2.2, .06, verb); osc('triangle', f, f * .997, t + i * .07, 1.6, .16); }); },
+    // 크기를 오르내릴 때: 자리를 짚는 소리, 물러나는 소리, 닿는 소리
+    aim: t => { osc('sine', 740, 744, t, .5, .07, verb); osc('sine', 1110, 1116, t + .16, .7, .06, verb); }, rise: t => { osc('sine', 620, 414, t, .7, .07, verb); }, reach: t => { osc('sine', 196, 194, t, .8, .12); },
+    land: t => { osc('sine', 128, 34, t, .5, .8); nz(2600, 120, t, .55, .32); osc('sine', 392, 384, t + .02, .9, .05, verb); },
+    spring: t => { osc('triangle', 90, 620, t, .13, .22); nz(5200, 260, t + .1, .62, .5, 1.3, 'bandpass'); osc('sine', 540, 88, t + .1, .5, .3); }, plop: t => { osc('sine', 240, 940, t, .09, .4); osc('sine', 900, 380, t + .07, .3, .16, verb); nz(1800, 500, t, .22, .12); }, bloop: t => { osc('sine', 330, 760, t, .1, .22); osc('sine', 700, 420, t + .08, .2, .1, verb); }, pluck: t => { [147, 220, 294, 440, 587].forEach((f, i) => { osc('sawtooth', f, f * .998, t + i * .07, 2.2, .06, verb); osc('triangle', f, f * .997, t + i * .07, 1.6, .16); }); },
     boom: t => { nz(2600, 50, t, 3.4, 1.1); osc('sine', 110, 22, t, 2.6, .9); nz(7000, 400, t, .5, .5); }, merge: t => { osc('sine', 48, 96, t, 1.8, .7); nz(900, 90, t, 2, .6); bell(220, t + .2, .12); },
     flick: t => { nz(400, 3800, t, .35, .35, 2, 'bandpass'); osc('sine', 520, 130, t, .4, .22); }, grab: t => osc('sine', 180, 260, t, .3, .12), hole: t => { osc('sawtooth', 70, 24, t, 3.4, .3); nz(1800, 60, t, 3, .6, 3); }, white: t => { nz(200, 6000, t, 2.4, .4, 2, 'bandpass'); bell(440, t + .5, .14); },
     swallow: t => { osc('sine', 400, 20, t, 1.8, .5); nz(3000, 40, t, 1.6, .5); }, warp: t => { osc('sawtooth', 40, 900, t, 2, .16); nz(150, 8000, t, 2.1, .6, 1.4, 'bandpass'); nz(8000, 80, t + 2.1, 2.4, .8); }, worm: t => { osc('sine', 60, 240, t, 3.4, .4); nz(300, 2400, t, 3.4, .5, 4, 'bandpass'); },

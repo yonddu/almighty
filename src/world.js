@@ -102,6 +102,17 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
     else { if (hiBody) { hiBody.u.uMap.value = hiBody.rt.texture; hiBody = null; } const E = W.byId('earth'), n = now; if (E && E.modern !== n) { E.modern = n; bakePlanet(renderer, E.rt, { kind: 2, seed: E.seed, modern: n }); } }
   };
 
+  // 내려앉을 자리를 찾는다. 구워 둔 표면의 높이를 읽어 햇빛이 드는 물가를 먼저, 없으면 땅을 고른다. 카메라(dir)에서 가까울수록 좋다. sea 이면 바다를 고른다
+  W.spot = (b, dir, sea) => {
+    const iq = b.ball.getWorldQuaternion(new THREE.Quaternion()).invert(), d0 = dir.clone().normalize().applyQuaternion(iq), sun = b.pos.clone().negate().normalize().applyQuaternion(iq), out = { d: d0, ko: b.d.gas ? '이 구름 아래' : '이 자리' }, d = new THREE.Vector3(); if (b.d.gas) { if (d0.dot(sun) < .4) out.d = d0.clone().addScaledVector(sun, .9).normalize(); return out; }
+    const n = b.rt.width, px = new Uint16Array(n * n * 4), level = lerp(-.08, .66, b.u.uWater.value), F = THREE.DataUtils.fromHalfFloat, dry = (i, j) => F(px[(clamp(j, 0, n - 1) * n + clamp(i, 0, n - 1)) * 4]) > level, step = Math.max(1, n >> 5), w = Math.max(1, n >> 6); let best = 9;
+    for (let f = 0; f < 6; f++) {
+      const at = (x, y) => (f === 0 ? d.set(1, -y, -x) : f === 1 ? d.set(-1, -y, x) : f === 2 ? d.set(x, 1, y) : f === 3 ? d.set(x, -1, -y) : f === 4 ? d.set(x, -y, 1) : d.set(-x, -y, -1)).normalize(), rate = () => (1 - d.dot(d0)) * 1.6 + 2.4 * Math.max(0, .62 - d.dot(sun)) + .5 * Math.max(0, Math.abs(d.y) - .5);
+      let hope = 9; for (const [x, y] of [[0, 0], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) { at(x, y); hope = Math.min(hope, rate()); } if (hope > best + .5) continue; try { renderer.readRenderTargetPixels(b.rt, 0, 0, n, n, px, f); } catch { return out; }
+      for (let j = step >> 1; j < n; j += step) for (let i = step >> 1; i < n; i += step) { if (dry(i, j) === !!sea) continue; at((i + .5) / n * 2 - 1, (j + .5) / n * 2 - 1); const shore = level > 0 && [[w, 0], [-w, 0], [0, w], [0, -w]].some(([u, v]) => dry(i + u, j + v) === !!sea), s = rate() - (shore && !sea ? .16 : 0); if (s < best) { best = s; out.d = d.clone(); out.ko = sea ? '이 바다' : shore ? '이 물가' : '이 땅'; } }
+    } return out;
+  };
+
   // --- 천체 조작 ---
   W.explode = (b, power = 1) => { if (b.dying) return; b.dying = .0001; b.power = power; };
   function boom(b) {
@@ -207,7 +218,7 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
     if (W.strike) { const s = W.strike; s.t += dt / 2.6; const b = s.target; if (!b.alive || s.t >= 1) { scene.remove(s.g); W.strike = null; if (b.alive) { fx.wave(b.pos, b.r * 7, [1, .55, .28], 2.2); fx.burst(b.pos, { n: 900, speed: 7, life: 3.5, size: .1, col: [1.5, .6, .2], mix: [1.4, 1.1, .7], base: b.vel, r: b.r * .8 }); s.cb(b); } }
       else { const k = 1 - s.t; s.g.position.copy(b.pos).addScaledVector(s.off, k * k * .3 + k * .7); s.g.scale.setScalar(s.r); s.g.rotation.y += dt; fx.burst(s.g.position, { n: 8, speed: 1, life: 1.2, size: s.r * .22, col: [1.4, .6, .2], r: s.r * .6, base: b.vel }); shade(s.g, s.g.position, s.r); } }
     for (const b of W.bodies) {
-      look(b, dt); b.spin += dt * b.d.spin * (b.clock ?? 1) * 1.3 * (b.spinK ?? 1); b.scale = lerp(b.scale, b.r, 1 - Math.exp(-dt * 2.4));
+      look(b, dt); b.spin += dt * b.d.spin * (b.clock ?? 1) * 1.3 * (b.spinK ?? 1) * (1 - (b.still ?? 0)); b.still = Math.max(0, (b.still ?? 0) - dt * .6); b.scale = lerp(b.scale, b.r, 1 - Math.exp(-dt * 2.4));
       const g = b.g; g.position.copy(b.pos); b.ball.rotation.y = b.spin; const sc = b.scale * W.vis; g.scale.setScalar(Math.max(sc, 1e-4)); b.tr.material.uniforms.uA.value = .5 * W.vis * (1 - W.crunch);
       if (b.stretch > .02 && b.toHole) { const a = Math.atan2(b.toHole.pos.z - b.pos.z, b.toHole.pos.x - b.pos.x); g.rotation.set(0, -a, 0); g.scale.set(b.scale * (1 + b.stretch * 2.2), b.scale * (1 - b.stretch * .55), b.scale * (1 - b.stretch * .55)); } else g.rotation.set(0, 0, b.d.tilt ?? .3);
       g.updateMatrixWorld(true); shade(b.ball, b.pos, b.scale); b.u.uRingN.value.set(0, 1, 0).applyEuler(g.rotation);

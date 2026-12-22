@@ -11,6 +11,7 @@ import { makeNebula as nebulaMesh, makeDisk } from './gfx/nebula.js';
 import { makeWorld } from './world.js';
 import { makeLife, ENV } from './life.js';
 import { makeMicro } from './micro.js';
+import { makeTrip } from './trip.js';
 import { makeAudio } from './audio.js';
 
 const $ = id => document.getElementById(id), body = document.body;
@@ -193,38 +194,62 @@ function knock(h) {
   play(8.7, (k, t, dt) => { steps(L, t, at); cam.yaw += dt * .12; flash = Math.max(flash, .5 * sm(3.4, 6.2, t) * (t < 6.3 ? 1 : 0)); eye(h, Math.exp(R(t)), { t0, k: sm(0, 1.4, t) * (1 - sm(7, 8.5, t)), fov: F(t), fall: .6 * sm(.4, 3, t) * (1 - sm(6.2, 7.4, t)), full: sm(0, 1.2, t) * (1 - sm(7.2, 8.5, t)) }); }, () => { eye(h, r0, { full: 0 }); surface(h); });
 }
 function rideOut(h) { const c = world.bodies.filter(b => !b.d.small && !b.dying), b = c[Math.random() * c.length | 0]; if (!b) return toast('날아갈 행성이 남아 있지 않습니다'); audio.play('white'); fx.wave(h.pos, 20, [.7, .9, 1.5]); toast(`${KO(b.ko, '을', '를')} 향해 뿜어져 나갑니다`); warpTo(b); }
-function become(b, c) {
-  body.classList.add('quiet'); $('toast').classList.remove('on'); audio.play('life'); let done = false; const d0 = cam.dist; mode = 'land';
-  play(2.6, (k, t) => { if (t < 1.3) { cam.dist = d0 * (1 - .8 * Math.pow(t / 1.3, 2)); flash = Math.pow(t / 1.3, 4) * 2.2; } else if (!done) { done = true; const era = world.era; life.enter(c, giant, { low: LOW }); post.rp.scene = life.scene; post.rp.camera = life.cam; post.bloom.threshold = 1.1; mode = 'life'; $('life').hidden = false; $('l-name').textContent = CREATURES[c]; $('l-where').textContent = b.d.home ? `${b.ko}, ${world.uni.text(world.y)}` : world.uni.solar ? b.ko : `${world.uni.ko}, ${b.ko}`; $('l-act').textContent = life.actName(); $('l-eye').setAttribute('aria-pressed', false); $('l-eye').textContent = '눈으로 보기'; $('l-hint').style.opacity = 1; setTimeout(() => $('l-hint').style.opacity = 0, 7000); lifeBody = b; resize(); prayers.splice(0).forEach(p => p.el.remove()); } }, () => { });
+// 행성에서 땅으로. 내려앉을 자리를 먼저 고리로 짚고, 그 자리로 다가가면 그 자리가 둥글게 열리며 땅이 된다. 돌아올 때는 땅이 그 자리로 작아진다
+let lifeBody, spotAt = null, chase = null, fall = 0, opening = 0; const NEAR = .62, RATE = 1.36, OPEN = 1.7, spotN = V(), spotQ = new THREE.Quaternion(), wrap = a => a - Math.round(a / 6.283185) * 6.283185, glide = x => x * x * (2 - x);
+const spotUp = b => spotN.copy(spotAt.d).applyQuaternion(b.ball.getWorldQuaternion(spotQ)).normalize();
+// e: 그 자리 바로 위로 옮겨 간 정도, g: 다가간 정도. 행성이 움직인 다음에 불러야 자리가 어긋나지 않는다
+function over({ b, from, e, g }) { const n = spotUp(b), y = Math.atan2(n.x, n.z), p = Math.asin(clamp(n.y, -1, 1)); cam.t.copy(from.t).multiplyScalar(1 - e).add(b.pos); cam.yaw = cam.y = from.y + wrap(y - from.y) * e; cam.pitch = cam.p = from.p + (p - from.p) * e; cam.dist = b.scale * (1 + Math.exp(mix(from.l, Math.log(NEAR), g))); }
+// 고리와 창이 놓일 화면 자리. 지켜보는 동안 행성은 거의 멈춰 서서 햇빛이 드는 쪽을 보인다
+function mark({ b, a }) { b.still = 1; slowmo = .1; v1.copy(b.pos).addScaledVector(spotUp(b), b.scale).project(camera); const x = v1.x * .5, y = v1.y * .5; post.u.uLc.value.set(x, y); trip.ring((x + .5) * W, (.5 - y) * H, Math.min(W, H) * .07, a, W, H); }
+function land(b, sea, says, load, arrive) {
+  if (seq) return;
+  body.classList.add('quiet'); $('toast').classList.remove('on'); audio.play('aim'); prayers.splice(0).forEach(p => p.el.remove()); mode = 'land'; lifeBody = b; let ready = false;
+  spotAt = world.spot(b, v1.copy(camera.position).sub(b.pos), sea); const from = { t: cam.t.clone().sub(b.pos), y: cam.y, p: cam.p, l: Math.log(Math.max(.3, cam.dist / b.scale - 1)) }; trip.spot(spotAt.ko, says);
+  chase = { b, from, e: 0, g: 0, a: 0 }; play(3.2, (k, t, dt) => { chase.e = smooth(clamp(t / 1.2)); chase.g = glide(clamp((t - 1.1) / 2.1)); chase.a = damp(chase.a, t > 2.7 ? 0 : 1, 5, dt); if (t > 1.05 && !ready) { ready = true; load(); resize(); renderer.compileAsync?.(life.scene, life.cam)?.catch?.(() => { }); } },
+    () => { chase = null; moveCam(0); post.snap(scene, camera, 1); post.u.uLc.value.set(0, 0); trip.spot(); fall = 1; opening = 0; arrive(); });
 }
-let lifeBody; $('l-exit').onclick = () => { if (mode === 'life') ascend(); };
-function ascend() { flash = 2; life.exit(); if (mode === 'micro') { micro.exit(); holdT = 0; post.ride(null); post.u.uVeil.value.w = 0; if (dpr0 > dpr) dpr = dpr0; resize(); } G.key = ''; G.fade = 0; post.rp.scene = scene; post.rp.camera = camera; post.bloom.threshold = 1; $('life').hidden = $('micro').hidden = true; body.classList.remove('quiet'); prayers.splice(0).forEach(p => p.el.remove()); mode = 'sys'; if (lifeBody.alive) { focus(lifeBody); camSnap(); } else { sel = null; body.classList.remove('focus'); $('panel').hidden = true; } }
+// 창이 열리는 동안. 하늘에서 본 자리는 그대로 커지며 밀려나고, 그 안에서 땅이 다가온다
+function openUp(dt) { opening += dt; fall = clamp(1 - opening / OPEN); post.u.uLens.value.set(.03 * Math.exp(2.5 * opening), Math.exp(RATE * opening), clamp(opening / .22), fall > 0 ? 1 : 0); return fall * fall * (3 - 2 * fall); }
+function become(b, c) {
+  land(b, ENV[c].mode === 'swim', `${CREATURES[c]}의 몸으로 내려갑니다`, () => life.enter(c, giant, { low: LOW }), () => {
+    post.rp.scene = life.scene; post.rp.camera = life.cam; post.bloom.threshold = 1.1; mode = 'life'; audio.play('life'); $('life').hidden = false; $('l-name').textContent = CREATURES[c]; $('l-where').textContent = b.d.home ? `${b.ko}, ${world.uni.text(world.y)}` : world.uni.solar ? b.ko : `${world.uni.ko}, ${b.ko}`; $('l-act').textContent = life.actName(); $('l-eye').setAttribute('aria-pressed', false); $('l-eye').textContent = '눈으로 보기'; $('l-hint').style.opacity = 1; setTimeout(() => $('l-hint').style.opacity = 0, 7000);
+  });
+}
+$('l-exit').onclick = () => { if (mode === 'life') ascend(); };
+// 하늘로. 땅을 보고 있었으면 그 땅이 행성의 제자리로 작아지고, 더 깊은 곳이었으면 어두워졌다가 돌아온다
+function ascend(then) {
+  if (seq) return; const near = !then && (mode === 'life' || micro.q < LAND) && lifeBody.alive; if (near) { post.u.uLens.value.w = 0; post.snap(life.scene, life.cam, 1.1); }
+  const home = () => {
+    life.exit(); if (mode === 'micro') { micro.exit(); trip.close(); audio.glide = 0; post.ride(null); if (dpr0 > dpr) dpr = dpr0; resize(); } fall = 0; post.u.uLens.value.w = 0; G.key = ''; G.fade = 0; post.rp.scene = scene; post.rp.camera = camera; post.bloom.threshold = 1; $('life').hidden = true; prayers.splice(0).forEach(p => p.el.remove()); mode = 'sys';
+    if (lifeBody.alive) { focus(lifeBody); camSnap(); } else { sel = null; body.classList.remove('focus'); $('panel').hidden = true; }
+  };
+  if (!near) { if (then) { home(); body.classList.remove('quiet'); return; } let ok = false; mode === 'micro' && (micro.run = 0); return play(1.1, (k, t) => { post.u.uFade.value = t < .45 ? t / .45 : 1 - (t - .45) / .65; if (t >= .45 && !ok) { ok = true; home(); } }, () => { post.u.uFade.value = 0; body.classList.remove('quiet'); }); }
+  home(); body.classList.add('quiet'); const b = lifeBody, from = { t: cam.t.clone().sub(b.pos), y: cam.yaw = wrap(cam.y), p: cam.p, l: Math.log(Math.max(.3, cam.dist / b.scale - 1)) }, yaw = 1.05, pit = .2; mode = 'rise'; audio.play('rise'); trip.spot(spotAt.ko, '여기서 올라왔습니다', 'back');
+  chase = { b, from, e: 1, g: 1, a: 0 }; play(2.7, (k, t) => { chase.g = glide(clamp(1 - t / 2.1)); chase.e = smooth(clamp(1 - (t - .5) / 2.1)); chase.a = clamp((t - .7) * 3) * clamp((2.7 - t) * 3); post.u.uLens.value.set(smooth(clamp(t / .5)), Math.exp(-RATE * t), clamp((1.9 - t) / .7), t < 1.9 ? 3 : 0); },
+    () => { chase = null; post.u.uLens.value.w = 0; post.u.uLc.value.set(0, 0); trip.spot(); mode = 'focus'; cam.yaw = yaw; cam.pitch = pit; body.classList.remove('quiet'); });
+}
 $('l-act').onclick = () => { const a = life.act(); if (a) audio.play({ roar: 'roar', flash: 'white', air: 'life', song: 'song', split: 'moon', pray: 'tap' }[a] ?? 'dash'); };
 $('l-eye').onclick = () => { life.eye = !life.eye; $('l-eye').setAttribute('aria-pressed', life.eye); $('l-eye').textContent = life.eye ? '뒤에서 보기' : '눈으로 보기'; audio.play('tap'); };
 
 // --- 작은 세계로 ---
-const UNIT = [[0, '미터'], [-3, '밀리미터'], [-6, '마이크로미터'], [-9, '나노미터'], [-12, '피코미터'], [-15, '펨토미터']], SWAP = .62;
-const sizeOf = e => { for (const [p, n] of UNIT) if (e >= p - .31) { const v = Math.pow(10, e - p); return `${v >= 9.95 ? Math.round(v) : v.toFixed(1)}${n}`; } return `10<sup>${Math.round(e)}</sup>미터`; };
-const HEAR = { photon: ['white', 'leap'], emit: ['moon'], hoyle: ['merge', 'hoyle'], gamma: ['flick'], pull: ['grab'], snap: ['boom', 'confine'], probe: ['flick'], sprout: ['crunch'], gust: ['dash'], plop: ['plop'], bloop: ['bloop'], atp: ['life'], spike: ['flick', 'spike'], mutate: ['crunch'], fold: ['answer'], scrap: ['flick'], hop: ['bloop'], gammaray: ['white'], pair: ['moon', 'pair'], annihilate: ['flick', 'annihil'], probe2: ['merge'], melt: ['spring'], freeze: ['land'], pluck: ['pluck'], suck: ['suck'], spring: ['spring'], land: ['land'], bounce: ['bounce'] }; let stage = -1, holdT = 0, arrive = 0, railT = 0, first = 0;
+// 땅으로 내려가는 길은 LAND 까지다. 그다음은 내려다보던 땅의 한 자리가 둥글게 열리며 풀숲이 된다
+const LAND = .62, FALL = 7.5, trip = makeTrip($, { audio, law, buzz: ms => { try { navigator.vibrate?.(ms); } catch { } } });
+const HEAR = { photon: ['white', 'leap'], emit: ['moon'], hoyle: ['merge', 'hoyle'], gamma: ['flick'], pull: ['grab'], snap: ['boom', 'confine'], probe: ['flick'], sprout: ['crunch'], gust: ['dash'], plop: ['plop'], bloop: ['bloop'], atp: ['life'], spike: ['flick', 'spike'], mutate: ['crunch'], fold: ['answer'], scrap: ['flick'], hop: ['bloop'], gammaray: ['white'], pair: ['moon', 'pair'], annihilate: ['flick', 'annihil'], probe2: ['merge'], melt: ['spring'], freeze: ['land'], pluck: ['pluck'], aim: ['aim'], rise: ['rise'], reach: ['reach'] }; let first = 0, snapped = false;
 function descend(b) {
   if (seq || !b || b.hole) return; const c = world.species(b); if (!c.length) return toast('생명이 자라면 그 속까지 들어갈 수 있습니다'); if (world.uni.solar && b.d.home && world.y < -18) return toast('아직 단순한 세포뿐인 시대입니다. 시간을 더 흘려 보세요', 3600);
-  const land = x => ENV[x].mode === 'walk' && ENV[x].water, sp = c.filter(x => x !== 'human').find(land) ?? c.find(land) ?? c.find(x => ENV[x].mode === 'walk') ?? c[0]; body.classList.add('quiet'); $('toast').classList.remove('on'); audio.play('warp'); let done = false; const d0 = cam.dist; mode = 'land';
-  play(2.2, (k, t) => { if (t < 1.3) { cam.dist = d0 * (1 - .8 * Math.pow(t / 1.3, 2)); flash = Math.pow(t / 1.3, 4) * 2.2; } else if (!done) {
-    done = true; dpr0 = dpr; life.enter(sp, giant, { low: LOW, fly: 1 }); if (!micro) { micro = makeMicro({ low: LOW }); micro.on = (e, x) => { const [a, l] = HEAR[e] ?? []; if (a) audio.play(a); if (l) law(l); if (e === 'snap' || e === 'gamma' || e === 'pair') flash = .35; if (e === 'land' || e === 'bounce') { flash = Math.max(flash, .14 * x); buzz(e === 'land' ? 14 : 9); } }; micro.edge = d => { if (d < 0) ascend(); }; micro.built = st => { const t = renderer.getRenderTarget(); renderer.setRenderTarget(post.comp.renderTarget1); renderer.compileAsync(st.g, micro.cam, micro.scene).catch(() => { }); renderer.setRenderTarget(t); }; micro.birth = () => { ascend(); unfocus(); bigbang(born(), true); }; $('m-rail').innerHTML = micro.levels.map((l, i) => `<button data-q="${i}">${l.ko}</button>`).join(''); }
-    const v = ENV[sp], old = ['tetrapod', 'dragonfly', 'sauropod', 'trex', 'ptero', 'purga'].includes(sp) && world.uni.solar; micro.env = { kind: b.d.home && world.uni.solar ? v.grass ? old ? 'old' : 'land' : 'wet' : v.mode === 'swim' ? 'wet' : 'far', fc: v.fc, hor: v.hor }; for (const [i, x] of [...$('m-rail').children].entries()) x.textContent = micro.levels[i].ko; micro.enter(0); first = 1.5; stage = -1; mode = 'micro'; lifeBody = b; $('micro').hidden = false; $('m-hint').style.opacity = 1; setTimeout(() => $('m-hint').style.opacity = 0, 8000); prayers.splice(0).forEach(p => p.el.remove()); view(); resize(); } }, () => { });
+  const shore = x => ENV[x].mode === 'walk' && ENV[x].water, sp = c.filter(x => x !== 'human').find(shore) ?? c.find(shore) ?? c.find(x => ENV[x].mode === 'walk') ?? c[0]; 
+  land(b, ENV[sp].mode === 'swim', `${b.ko}의 ${ENV[sp].mode === 'swim' ? '물속으로' : ENV[sp].mode === 'fly' && !ENV[sp].land ? '하늘로' : '땅으로'} 내려갑니다`, () => {
+    dpr0 = dpr; life.enter(sp, giant, { low: LOW, fly: 1 }); if (!micro) { micro = makeMicro({ low: LOW }); micro.on = (e, x) => { const [a, l] = HEAR[e] ?? []; if (a) audio.play(a); if (l) law(l); if (e === 'reach') audio.tone(x); }; micro.edge = d => { if (d < 0) ascend(); }; micro.built = st => { const t = renderer.getRenderTarget(); renderer.setRenderTarget(post.comp.renderTarget1); const p = renderer.compileAsync(st.g, micro.cam, micro.scene); renderer.setRenderTarget(t); return p; }; micro.birth = () => { ascend(true); unfocus(); bigbang(born(), true); }; }
+    const v = ENV[sp], old = ['tetrapod', 'dragonfly', 'sauropod', 'trex', 'ptero', 'purga'].includes(sp) && world.uni.solar; micro.env = { kind: b.d.home && world.uni.solar ? v.grass ? old ? 'old' : 'land' : 'wet' : v.mode === 'swim' ? 'wet' : 'far', fc: v.fc, hor: v.hor };
+  }, () => { micro.enter(0); trip.open(micro); first = 1.2; snapped = false; mode = 'micro'; view(); });
 }
-// 물 위에서는 땅의 장면을, 물속부터는 작은 세계를 그린다
-function view() { const w = micro.q < SWAP; post.rp.scene = w ? life.scene : micro.scene; post.rp.camera = w ? life.cam : micro.cam; post.bloom.threshold = w ? 1.1 : 1; return w; }
+function view() { const w = micro.q < LAND; post.rp.scene = w ? life.scene : micro.scene; post.rp.camera = w ? life.cam : micro.cam; post.bloom.threshold = w ? 1.1 : 1; return w; }
 function deepTick(dt) {
-  if (holdT && (holdT += dt) > .28) { if (!micro.run) audio.play(holdT2 > 0 ? 'suck' : 'spring'); micro.run = holdT2; } if (first > 0 && (micro.busy ? first = 0 : (first -= dt) <= 0)) micro.leap(1); micro.update(dt); if (mode !== 'micro') return; const q = micro.q, land = view(), V = post.u.uVeil.value; V.set(...(micro.env.kind === 'wet' ? [.03, .22, .24] : ENV[life.me].mode === 'fly' && !ENV[life.me].land ? [.3, .34, .4] : [.2, .26, .07]), land ? clamp((q - .42) / (SWAP - .42)) : clamp((SWAP + .22 - q) / .22)); post.ride(micro);
-  if (land) { life.fly.k = clamp(q / .56); life.update(dt, { x: 0, y: 0 }); const f = 58 + 28 * clamp((Math.abs(micro.rush) - .12) / 1.2); if (Math.abs(life.cam.fov - f) > .05) { life.cam.fov = f; life.cam.updateProjectionMatrix(); } showGiant(); }
-  const i = micro.level(), l = micro.levels[i], rail = $('m-rail'); if (i !== stage) { stage = i; arrive = 1.6; $('m-name').textContent = l.ko; $('m-sub').innerHTML = l.sub; $('m-act').textContent = l.act; $('m-act').hidden = !l.act; $('m-in').disabled = i >= micro.last; for (const b of rail.children) b.setAttribute('aria-current', +b.dataset.q === i); }
-  if (arrive > 0 && Math.abs(q - i) < .3 && (arrive -= dt) <= 0) { audio.tone(i); (l.law ?? []).forEach(law); } $('m-size').innerHTML = `화면 높이 ${sizeOf(micro.size())}`; if (railT > 0) railT -= dt; else rail.scrollTop = q * 34;
+  const drop = fall > 0 ? openUp(dt) : 0; if (first > 0 && !fall && (micro.busy ? first = 0 : (first -= dt) <= 0)) micro.leap(1); trip.hold(dt); micro.update(dt); if (mode !== 'micro') return;
+  const q = micro.q, land = view(), lens = post.u.uLens.value; if (q < 1) { life.fly.k = Math.min(1, q / LAND) - .16 * drop; if (land || !snapped) { life.update(land ? dt : .001, { x: 0, y: 0 }); showGiant(); } }
+  if (!land && q < 1) { if (!snapped) { snapped = true; post.snap(life.scene, life.cam, 1.1); } const k = Math.exp(FALL * (q - 1)); lens.set((Math.hypot(W / H, 1) * .5 + .3) * k, Math.exp(FALL * (q - LAND)), clamp((q - LAND) / .07), 1); } else { if (!drop) lens.w = 0; if (land || q > 1.2) snapped = false; }
+  post.ride(micro); trip.tick(dt, W, H, drop ? { x: 0, y: 0, r: 1e4 } : q < 1 ? { x: W / 2, y: H / 2, r: H * .46 * Math.exp(FALL * (q - 1)) } : null); audio.glide = Math.abs(micro.vel); audio.depth = q / micro.last;
 }
-const buzz = ms => { try { navigator.vibrate?.(ms); } catch { } }; let holdT2 = 1;
-for (const [id, d] of [['m-in', 1], ['m-out', -1]]) { const b = $(id), off = tap => { if (micro?.run) micro.release(); else if (holdT && tap) micro.leap(d); holdT = 0; }; b.onpointerdown = e => { holdT = 1e-4; holdT2 = d; try { b.setPointerCapture(e.pointerId); } catch { } }; b.onpointerup = () => off(1); b.onpointercancel = () => off(0); b.onclick = e => { if (!e.detail) micro.leap(d); }; }
-{ const r = $('m-rail'); r.onpointerdown = () => railT = 60; r.onpointerup = r.onpointercancel = () => railT = 1.6; r.onwheel = () => railT = 1.6; }
-$('m-act').onclick = () => { if (micro.act()) audio.play('tap'); }; $('m-exit').onclick = () => { if (mode === 'micro') ascend(); }; $('m-rail').onclick = e => { const b = e.target.closest('button'); if (b) { railT = 0; micro.goto(+b.dataset.q); } };
 
 // --- 빅뱅과 다른 우주 ---
 let dust = 0;
@@ -310,10 +335,12 @@ function drop(cancel) {
   else { b.vel.copy(g.v); audio.play('flick'); fx.burst(b.pos, { n: 260, speed: 3, life: 1.4, size: .1 * Math.sqrt(b.r), col: [1.4, .9, .4], r: b.r, base: b.vel.clone().multiplyScalar(-.4) }); fx.wave(b.pos, 3 + b.r * 2, [1.2, .8, .4], .8); setTimeout(() => law('kepler'), 1800); }
 }
 const up = e => {
-  hasten = false;   if (!ptr.delete(e.pointerId)) return; pinch = 0; if (stick?.id === e.pointerId) { stick = null; joy.x = joy.y = 0; $('stick').style.opacity = 0; }
-  const tap = moved < 10 && performance.now() - downT < 450; if (grab?.live) { drop(); return; } grab = null; if (tap && mode === 'life' && e.type === 'pointerup') { const c = life.pick(e.clientX, e.clientY, W, H); if (c) { life.setHero(c); flash = .5; audio.play('life'); } return; } if (!tap || e.type === 'pointercancel' || (mode !== 'sys' && mode !== 'focus')) return; tapAt(e.clientX, e.clientY);
+  hasten = false;   if (!ptr.delete(e.pointerId)) return; if (pinch && mode === 'micro') micro.lift(); pinch = 0; if (stick?.id === e.pointerId) { stick = null; joy.x = joy.y = 0; $('stick').style.opacity = 0; }
+  const tap = moved < 10 && performance.now() - downT < 450; if (grab?.live) { drop(); return; } grab = null; if (tap && mode === 'micro' && e.type === 'pointerup') { const h = trip.hit; if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) < Math.max(h.r, 40)) micro.leap(1); return; } if (tap && mode === 'life' && e.type === 'pointerup') { const c = life.pick(e.clientX, e.clientY, W, H); if (c) { life.setHero(c); flash = .5; audio.play('life'); } return; } if (!tap || e.type === 'pointercancel' || (mode !== 'sys' && mode !== 'focus')) return; tapAt(e.clientX, e.clientY);
 };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+// 단계 목록 위에 얹힌 손가락도 벌리고 오므리는 데 함께 쓴다. 혼자면 목록을 민다
+{ const r = $('m-rail'); r.addEventListener('pointerdown', e => { ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } }); r.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p) return; const dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) zoom(pinch / d); pinch = d; moved = 99; } else r.scrollTop -= dy; }); r.addEventListener('pointerup', up); r.addEventListener('pointercancel', up); }
 let pull = 0, tapB, tapT; const dive2 = o => { focus(o); if (o.white) return; camSnap(); dive(o); };
 function tapAt(x, y) {
   const o = pick(x, y); if (mode === 'focus') { if (o && o !== sel) { focus(o); audio.play('tap'); } return; }
@@ -323,7 +350,7 @@ function tapAt(x, y) {
   if (tool === 'moon') { G.reach = 1.2; G.tb = o; const r = world.addMoon(o); audio.play('moon'); return toast(r === 'roche' ? '위성이 로슈 한계 안으로 끌려 들어갑니다' : `${o.ko}에 새 위성이 생겼습니다`); }
   if (tool === 'merge') { if (!mergeA?.alive) { mergeA = o; o.mark = 1; toast(`${KO(o.ko, '과', '와')} 합칠 행성을 누르세요`, 4000); } else if (mergeA !== o) { const [s, b] = mergeA.mass < o.mass ? [mergeA, o] : [o, mergeA]; s.pulling = b; G.reach = 2; G.tb = s; mergeA.mark = o.mark = 0; mergeA = null; setTool('hand'); audio.play('hole'); } }
 }
-function zoom(k) { if (mode === 'micro') return micro.zoom(k); if (mode === 'focus' && k < 1 && cam.zoom <= .43 && !sel.hole && (pull += 1 - k) > .22) { pull = 0; return descend(sel); } if (mode === 'life') { if (life.zoom(k)) $('l-exit').click(); return; } cam.zoom = clamp(cam.zoom * k, mode === 'focus' ? .42 : .3, mode === 'focus' ? 2.2 : 1.9); if (mode === 'focus' && cam.zoom >= 2.2) unfocus(); }
+function zoom(k) { if (mode === 'land' || mode === 'rise') return; if (mode === 'micro') return micro.zoom(k); if (mode === 'focus' && k < 1 && cam.zoom <= .43 && !sel.hole && (pull += 1 - k) > .22) { pull = 0; return descend(sel); } if (mode === 'life') { if (life.zoom(k)) $('l-exit').click(); return; } cam.zoom = clamp(cam.zoom * k, mode === 'focus' ? .42 : .3, mode === 'focus' ? 2.2 : 1.9); if (mode === 'focus' && cam.zoom >= 2.2) unfocus(); }
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (ready) zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
 addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'Escape') { if (!$('codex').hidden) $('codex').hidden = true; else if (!$('cosmos').hidden) $('cosmos').hidden = true; else if (mode === 'life') $('l-exit').click(); else if (mode === 'micro') ascend(); else if (mode === 'focus') unfocus(); } if (mode === 'micro' && !e.repeat) { if (['ArrowUp', 'Equal', 'NumpadAdd', 'KeyW'].includes(e.code)) micro.leap(1); if (['ArrowDown', 'Minus', 'NumpadSubtract', 'KeyS'].includes(e.code)) micro.leap(-1); if (e.code === 'Space' && e.target.tagName !== 'BUTTON') micro.act(); } if (e.code === 'Space' && mode === 'dive') hasten = true; if (e.code === 'Space' && mode === 'sys' && e.target === body) $('b-play').click(); if (e.code === 'Space' && mode === 'life' && !e.repeat) $('l-act').click(); });
 addEventListener('keyup', e => { keys[e.code] = 0; if (e.code === 'Space') hasten = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; }); canvas.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('resize', resize);
@@ -334,13 +361,13 @@ function camSnap() { const g = camGoal(); cam.t.copy(g.t); cam.dist = g.d; cam.y
 function moveCam(dt) {
   if (mode === 'title') cam.yaw += dt * .035;
   if (['sys', 'focus', 'title'].includes(mode)) { const g = camGoal(), k = mode === 'focus' ? 3.2 : 2.4; if (mode === 'focus') cam.t.addScaledVector(sel.vel ?? v3.set(0, 0, 0), dt * world.slow); cam.t.lerp(g.t, 1 - Math.exp(-k * dt)); cam.dist = Math.exp(damp(Math.log(cam.dist), Math.log(g.d), k, dt)); const d = ((g.yaw - cam.y + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; cam.y += d * (1 - Math.exp(-5 * dt)); cam.p = damp(cam.p, cam.pitch, 6, dt); }
-  else if (mode === 'dive' || mode === 'bang') cam.y = cam.yaw;
+  else if (mode === 'dive' || mode === 'bang' || mode === 'land' || mode === 'rise') cam.y = cam.yaw;
   else if (mode === 'open') { open += dt; const k = clamp((open - 1.6) / 5.2), e = k * k * k * (k * (k * 6 - 15) + 10); cam.yaw += dt * .02; cam.y = cam.yaw; const g = camGoal(), hx = -Math.sin(cam.y) * 47, hz = -Math.cos(cam.y) * 47; v3.set(hx, 55, hz); cam.t.copy(v3).lerp(g.t, e); cam.dist = Math.exp(Math.log(44) + (Math.log(g.d) - Math.log(44)) * e); cam.p = cam.pitch = .1 + .5 * e; post.u.uFade.value = clamp(1 - open / 1.6); if (open > 6.9) { mode = 'sys'; body.classList.remove('quiet'); playing = true; setPlay(); toast('행성을 뒤로 당겼다 놓아 보세요', 4600); } }
   const c = Math.cos(cam.p); camera.position.set(cam.t.x + Math.sin(cam.y) * c * cam.dist, cam.t.y + Math.sin(cam.p) * cam.dist, cam.t.z + Math.cos(cam.y) * c * cam.dist);
   if (cam.look) camera.lookAt(v1.copy(camera.position).add(cam.look)); else camera.lookAt(cam.t); if (shake > .002) { const s = shake * cam.dist * .0045; camera.position.x += Math.sin(time * 71) * s; camera.position.y += Math.sin(time * 83 + 1) * s; shake *= Math.exp(-dt * 2.6); } camera.updateMatrixWorld();
 }
 function moveGiant(dt) {
-  const u = giant.userData.u, P = giant.userData.pose, f = mode === 'focus' && sel, bt = mode === 'bang' && seq ? seq.t : -1, key = f ? 'f' + (sel.id ?? sel.ko) : bt >= 0 && bt < BANG ? 'b' : 's', hid = ['dive', 'warp', 'land', 'hop'].includes(mode) || (bt > BANG - .75 && bt < BANG + 12.4);
+  const u = giant.userData.u, P = giant.userData.pose, f = mode === 'focus' && sel, bt = mode === 'bang' && seq ? seq.t : -1, key = f ? 'f' + (sel.id ?? sel.ko) : bt >= 0 && bt < BANG ? 'b' : 's', hid = ['dive', 'warp', 'land', 'rise', 'hop'].includes(mode) || (bt > BANG - .75 && bt < BANG + 12.4);
   G.fade = hid ? damp(G.fade, 0, 5, dt) : G.key === key ? damp(G.fade, 1, key === 'b' ? 3.4 : 1.7, dt) : damp(G.fade, 0, 9, dt); if (G.key !== key && G.fade < .06) { G.key = key; G.snap = true; }
   u.uAlpha.value = G.fade; u.uFlow.value = 1 + (1 - G.fade) * 4; giant.visible = G.fade > .02; const dx = -Math.sin(cam.y), dz = -Math.cos(cam.y); let s, hr, hl;
   if (G.key === 's') { s = 58; giant.position.set(dx * 54, -40 + Math.sin(time * .5) * 1.2, dz * 54); P.bend = damp(P.bend, .42, 2, dt); P.headX = damp(P.headX, .3, 2, dt); P.legs = .5; hr = v1.set(.44 + Math.sin(time * .4) * .03, 1.03 + Math.sin(time * .7) * .04, .42); hl = v2.set(-.44, 1.07 + Math.sin(time * .6 + 1) * .04, .42 + Math.sin(time * .5) * .03); }
@@ -363,7 +390,7 @@ function showGiant() { const u = giant.userData.u, P = giant.userData.pose; u.uS
 export function tick(dt) {
   time += dt; planetTime.value = time; $('title').hidden || 0;
   if (seq) { seq.t += dt * (mode === 'dive' && hasten ? 3 : 1); const s = seq; s.step(s.t / s.dur, s.t, dt); if (s.t >= s.dur) { if (seq === s) seq = null; s.end?.(); } }
-  if (mode === 'life') { const j = { x: joy.x, y: joy.y }; j.x += (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); j.y += (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); life.update(dt, j); showGiant(); }
+  if (mode === 'life') { life.drop = fall > 0 ? openUp(dt) : 0; const j = { x: joy.x, y: joy.y }; j.x += (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); j.y += (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); life.update(dt, j); showGiant(); }
   else if (mode === 'micro') deepTick(dt);
   else {
     if (playing && mode !== 'title') { world.setTime(world.p + dt * speed); }
@@ -371,14 +398,14 @@ export function tick(dt) {
     slowmo = Math.max(0, slowmo - dt); world.slow = damp(world.slow, slowmo > 0 ? .16 : grab?.live ? .3 : 1, slowmo > 0 ? 14 : 4, dt);
     { const D = disk.userData.u, w = clamp(1.15 - world.p * 1.15); if (mode !== 'bang') dust = w; D.uA.value = dust; D.uGap.value = clamp(world.p * 1.6 + (mode === 'bang' ? world.vis : 1) * .55); D.uT.value = time; disk.visible = dust > .01; }
     if (nebula) { const N = nebula.userData.u, d = world.p - nebula.p0; N.uR.value = world.crunch ? N.uR.value * Math.exp(-dt * 2.4 * world.crunch) : damp(N.uR.value, 62, .16, dt); N.uA.value = clamp(1.25 - d * 1.3); N.uTime.value = time; if (d < -.4 || d > 1.1) dropNebula(); }
-    world.update(dt, time); moveCam(dt); for (const b of world.bodies) b.u.uSel.value = damp(b.u.uSel.value, b.mark ? .9 : grab?.b === b && grab.live ? .5 : 0, 8, dt);
-    moveGiant(dt); fx.update(time, dt, world.pull); labels();
+    world.update(dt, time); if (chase) over(chase); moveCam(dt); if (chase) mark(chase); for (const b of world.bodies) b.u.uSel.value = damp(b.u.uSel.value, b.mark ? .9 : grab?.b === b && grab.live ? .5 : 0, 8, dt);
+    if (!life.active) moveGiant(dt); fx.update(time, dt, world.pull); labels();
     if (endT > 0 && (endT -= dt) <= 0 && world.p > end() - .1 && mode === 'sys') { $('e-text').textContent = `${world.uni.solar ? '백억 년을 함께한 태양계가 끝났습니다' : `${world.uni.star}의 시간이 끝났습니다`}. 거인의 손에는 아직 빛이 남아 있습니다. 모두 모아 터뜨리면 새 우주가 태어납니다.`; $('end').hidden = false; body.classList.add('quiet'); }
     if ((ui -= dt) < 0) { ui = .15; $('year').textContent = world.uni.text(world.y); if (document.activeElement !== $('t') || playing) $('t').value = world.p; if (sel && !sel.hole && mode === 'focus') { const e = world.eco(sel); e.life = sel.life; for (const m of $('p-meters').querySelectorAll('b')) m.style.setProperty('--v', e[m.dataset.m].toFixed(3)); if (sel._c !== world.creature(sel)) openPanel(sel); if (sel.id === 'earth') world.detail(sel); } }
   }
-  pray(dt); audio.update(); flash *= Math.exp(-dt * 4.2); post.u.uTime.value = time % 1000; post.u.uFlash.value = flash; post.u.uExp.value = mode === 'life' || (mode === 'micro' && micro.q < SWAP) ? .92 : 1;
+  pray(dt); audio.update(); flash *= Math.exp(-dt * 4.2); post.u.uTime.value = time % 1000; post.u.uFlash.value = flash; post.u.uExp.value = mode === 'life' || (mode === 'micro' && micro.q < LAND) ? .92 : 1;
 }
-export function draw() { post.comp.render(); }
+export function draw() { post.comp.render(); trip.shot(canvas); }
 function loop(now) {
   requestAnimationFrame(loop); const raw = Math.max(0, (now - last) / 1000); last = now; if (document.hidden || !ready) return; const dt = Math.min(raw, .05); tick(dt); draw();
   // 느린 기기에서는 해상도를 낮춰 부드러움을 지킨다

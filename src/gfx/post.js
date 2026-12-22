@@ -3,21 +3,20 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { NOISE } from './glsl.js';
 
 export function makePost(renderer, scene, camera, samples) {
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples });
   const comp = new EffectComposer(renderer, rt), rp = new RenderPass(scene, camera), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .26, .55, 1);
   const fin = new ShaderPass(new THREE.ShaderMaterial({
-    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 }, uTunnel: { value: 0 }, uBang: { value: 0 }, uBT: { value: 0 }, uWhite: { value: 0 }, uFlash: { value: 0 }, uAsp: { value: 1 }, uExp: { value: 1 }, uFade: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uVeil: { value: new THREE.Vector4(0, 0, 0, 0) }, uRush: { value: 0 }, uRP: { value: 0 }, uRC: { value: new THREE.Color(1, 1, 1) }, uRing: { value: new THREE.Vector2(9, 0) } },
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 }, uTunnel: { value: 0 }, uBang: { value: 0 }, uBT: { value: 0 }, uWhite: { value: 0 }, uFlash: { value: 0 }, uAsp: { value: 1 }, uExp: { value: 1 }, uFade: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uVeil: { value: new THREE.Vector4(0, 0, 0, 0) }, uRC: { value: new THREE.Color(1, 1, 1) }, uRing: { value: new THREE.Vector2(9, 0) }, tPrev: { value: null }, uLens: { value: new THREE.Vector4(1, 1, 0, 0) }, uLc: { value: new THREE.Vector2() } },
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: NOISE + /* glsl */`varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uBang,uBT,uTime,uWarp,uTunnel,uWhite,uFlash,uAsp,uExp,uFade;uniform vec3 uTint,uRC;uniform vec4 uVeil;uniform float uRush,uRP;uniform vec2 uRing;
+    fragmentShader: NOISE + /* glsl */`varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uBang,uBT,uTime,uWarp,uTunnel,uWhite,uFlash,uAsp,uExp,uFade;uniform vec3 uTint,uRC;uniform vec4 uVeil;uniform vec2 uRing;uniform sampler2D tPrev;uniform vec4 uLens;uniform vec2 uLc;
 vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.432951)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
 vec3 streaks(vec2 p,float k){vec3 c=vec3(0.);for(int l=0;l<3;l++){float fl=float(l),n=70.+50.*fl;float r=length(p),a=(atan(p.y,p.x)/6.2831853+.5)*n;float id=floor(a);float h=h21(vec2(id,fl+3.));
  float z=fract(h*17.+uTime*(1.1+h)*.9-.32*log(r+.02));float w=smoothstep(.5,.0,abs(fract(a)-.5)*(1.4+1.5*h));
  c+=mix(vec3(.5,.7,1.),vec3(1.,.9,.75),h)*w*smoothstep(.55,1.,z)*step(.35,h)*smoothstep(.04,.6,r);}return c*k;}
-// 단계 사이를 지날 때 곁을 스치는 빛. 들어가면 바깥으로, 나오면 가운데로 흐른다
-vec3 dash(vec2 p,float k){vec3 c=vec3(0.);float r=length(p);for(int l=0;l<3;l++){float fl=float(l),n=46.+38.*fl;float a=(atan(p.y,p.x)/6.2831853+.5)*n,id=floor(a),h=h21(vec2(id,fl+7.)),z=fract(h*17.+uRP*(.7+h)-.34*log(r+.02));float d=abs(fract(a)-.5)/n*6.2832*r,w=smoothstep(.0014+.0052*h*h,0.,d);c+=mix(uRC*1.5,vec3(.95),h*.4)*w*(uRush>0.?pow(z,2.2):pow(1.-z,2.2))*step(.36,h)*smoothstep(.1,.7,r);}return c*k;}
 // 두 구멍을 잇는 다리. 잘록한 목을 지나는 동안 공간의 결이 벽을 따라 흐르고, 끝에 건너편 빛이 맺힌다
 vec3 tunnel(vec2 p){p+=.05*vec2(sin(uTime*.7),cos(uTime*.53));float r=length(p)+1e-4,z=.42/r+.9*log(r+.03),f=uTime*2.3,a=atan(p.y,p.x)+.55*sin(z*.35-uTime*.5)+uTime*.16;vec3 q=vec3(cos(a)*1.5,sin(a)*1.5,z*.75+f*.75);
  float n=fbm(q*1.15,5),v=pow(1.-abs(vn(q*vec3(2.6,2.6,.6)+n*2.6)*2.-1.),8.),w=pow(1.-abs(vn(q*vec3(6.,6.,1.)+n*4.+9.)*2.-1.),15.);
@@ -33,8 +32,10 @@ vec3 bang(vec2 p,float t){float r=length(p)+1e-4,R=2.6*(1.-exp(-t*2.6)),tt=t*.35
  vec2 d=p/r;c+=vec3(1.3,.9,.6)*pow(vn(vec3(d*11.,t*1.6)),3.)*exp(-t*.9)*2.4/(.35+r*2.)*smoothstep(0.,.3,r);return c;}
 void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.),c=vUv-.5;float r2=dot(c,c);vec3 col;vec2 off=vec2(0.);if(abs(uRing.y)>.004){float l=length(p)+1e-4,d=(l-uRing.x)*8.;off=-p/l/vec2(uAsp,1.)*d*exp(-d*d)*uRing.y*.075;}
  if(uWarp>.01){col=vec3(0.);for(int i=0;i<7;i++){float s=1.-uWarp*.16*float(i)/7.;col+=texture2D(tDiffuse,.5+c*s).rgb;}col/=7.;col+=streaks(p,uWarp*1.6)+vec3(.6,.8,1.)*exp(-dot(p,p)*26.)*uWarp*uWarp*1.6;}
- else if(abs(uRush)>.012){float ru=abs(uRush),j=h21(gl_FragCoord.xy+fract(uTime)*37.),tw=0.;col=vec3(0.);for(int i=0;i<10;i++){float t=(float(i)+j)*.1,s=1.-uRush*t*(.16+r2*.62),w=1.-t*.6,an=uRush*t*.13;vec2 q=p*s;q=vec2(q.x*cos(an)-q.y*sin(an),q.x*sin(an)+q.y*cos(an))/vec2(uAsp,1.)+.5+off;vec2 ca=c*ru*.016;col+=vec3(texture2D(tDiffuse,q+ca).r,texture2D(tDiffuse,q).g,texture2D(tDiffuse,q-ca).b)*w;tw+=w;}col/=tw;float pr=length(p);col*=1.-min(ru,1.)*.62*smoothstep(.2,.78,pr);col+=dash(p,min(ru,1.)*1.5);if(uRush>0.)col+=uRC*(exp(-pr*pr*46.)*1.1+exp(-pr*pr*400.)*2.)*min(ru*ru,1.);}
  else{vec2 ca=c*r2*.011;col=vec3(texture2D(tDiffuse,vUv+off+ca).r,texture2D(tDiffuse,vUv+off).g,texture2D(tDiffuse,vUv+off-ca).b);}
+ // 두 장면을 잇는 창. 1: 앞 장면의 한 자리가 둥글게 열리며 다음 장면이 되고, 창 밖은 앞 장면이 그대로 커지며 밀려난다. 2: 두 장면의 빛을 겹친다. 3: 앞 장면이 통째로 작아지며 모서리가 둥글게 말려 제자리로 돌아간다(x 는 둥근 정도)
+ if(uLens.w>.5){vec2 pl=p-uLc*vec2(uAsp,1.);float l=length(pl)*(1.+.05*(vn(vec3(normalize(pl+1e-4)*2.4,uTime*.5))-.5)),k=uLens.z*(1.-smoothstep(uLens.x*.74,uLens.x,l)),rim=(l/uLens.x-.9)*9.;if(uLens.w>2.5){float m=min(uAsp,1.)*.5*uLens.y,r=m*uLens.x,s=.3*r+.004*uLens.y;vec2 h=mix(vec2(uAsp,1.)*.5*uLens.y,vec2(m),uLens.x),e=abs(pl)-h+r;float d=length(max(e,0.))+min(max(e.x,e.y),0.)-r;k=uLens.z*(1.-smoothstep(-s,0.,d));rim=(d/s+.45)*2.6;}vec2 q=(c-uLc)/uLens.y,j=c*r2*.011/uLens.y;vec3 o=vec3(texture2D(tPrev,q+.5+j).r,texture2D(tPrev,q+.5).g,texture2D(tPrev,q+.5-j).b);
+  if(uLens.w>1.5&&uLens.w<2.5)col+=o*uLens.z;else col=mix(col,o,uLens.w<2.?1.-k:k)+vec3(1.2,.8,.36)*exp(-rim*rim)*.16*uLens.z*(uLens.w>2.5?uLens.x:1.);}
  if(abs(uRing.y)>.004)col+=uRC*exp(-pow((length(p)-uRing.x)*13.,2.))*abs(uRing.y)*.3;
  if(uBang>.001)col=mix(col,bang(p,uBT),uBang);
  if(uTunnel>.001)col=mix(col,tunnel(p),uTunnel);
@@ -44,8 +45,12 @@ void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.),c=vUv-.5;float r2=dot(c,c);vec3 col;ve
  col=mix(12.92*col,1.055*pow(max(col,1e-5),vec3(1./2.4))-.055,step(.0031308,col));
  col+=(h21(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.022;
  gl_FragColor=vec4(mix(col,vec3(0.),uFade),1.);}` }));
-  comp.addPass(rp); comp.addPass(bloom); comp.addPass(fin);
-  // 단계 사이를 지나는 동안의 속도와 물결을 화면 효과로 옮긴다
-  let burnt = false; const ride = m => { const u = fin.material.uniforms, f = m?.active ? m.fire : null; if (f?.k || burnt) { u.uBang.value = f?.k ?? 0; u.uBT.value = f?.t ?? 0; burnt = u.uBang.value > 0; } const l = m?.levels[Math.min(m.last, Math.max(1, Math.round(m.q + m.rush * .3)))]; u.uRush.value = m?.active ? m.rush : 0; u.uRP.value = m?.phase ?? 0; u.uRing.value.set(m?.ring ?? 9, m?.active ? m.ringA : 0); if (l) u.uRC.value.set(l.bok); };
-  return { comp, rp, bloom, ride, u: fin.material.uniforms, size(w, h, dpr) { comp.setPixelRatio(dpr); comp.setSize(w, h); fin.material.uniforms.uAsp.value = w / h; } };
+  comp.addPass(rp); comp.addPass(bloom);
+  // 지금 장면 한 장을 떠 두는 자리
+  const prev = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), quad = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}', depthTest: false, depthWrite: false })), keep = new Pass(); fin.material.uniforms.tPrev.value = prev.texture;
+  keep.enabled = false; keep.needsSwap = false; keep.setSize = (w, h) => prev.setSize(w, h); keep.render = (r, w, read) => { quad.material.uniforms.t.value = read.texture; r.setRenderTarget(prev); quad.render(r); }; comp.addPass(keep); comp.addPass(fin);
+  const snap = (sc, cm, th) => { const o = [rp.scene, rp.camera, bloom.threshold]; rp.scene = sc; rp.camera = cm; bloom.threshold = th; keep.enabled = true; fin.enabled = false; comp.render(); keep.enabled = false; fin.enabled = true; [rp.scene, rp.camera, bloom.threshold] = o; };
+  // 단계를 오가는 동안의 물결과 빅뱅을 화면에 옮긴다
+  let burnt = false; const ride = m => { const u = fin.material.uniforms, f = m?.active ? m.fire : null; if (f?.k || burnt) { u.uBang.value = f?.k ?? 0; u.uBT.value = f?.t ?? 0; burnt = u.uBang.value > 0; } const l = m?.levels[Math.min(m.last, Math.max(1, Math.round(m.q)))]; u.uRing.value.set(m?.ring ?? 9, m?.active ? m.ringA : 0); if (l) u.uRC.value.set(l.bok); };
+  return { comp, rp, bloom, ride, snap, u: fin.material.uniforms, size(w, h, dpr) { comp.setPixelRatio(dpr); comp.setSize(w, h); fin.material.uniforms.uAsp.value = w / h; } };
 }
