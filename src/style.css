@@ -63,7 +63,6 @@ p{margin:0}
 #p-acts .bad{color:#ffb199}
 
 #labels span{position:fixed;left:0;top:0;font-size:13px;color:var(--ink);text-shadow:0 0 6px #000,0 0 2px #000;pointer-events:none;white-space:nowrap;opacity:.85}
-#prayers button{position:fixed;left:0;top:0;max-width:210px;padding:8px 14px;border-radius:20px 20px 20px 4px;background:rgba(255,238,205,.93);color:#2a1804;font-family:Batang,serif;font-size:15px;line-height:1.35;text-align:start;animation:rise .7s;box-shadow:0 0 26px rgba(255,190,90,.5);transition:opacity .8s}
 @keyframes rise{from{opacity:0}}
 #law,#toast{position:fixed;pointer-events:none;opacity:0;transition:opacity .5s,transform .5s;transform:translateY(-10px)}
 #law{top:calc(118px + var(--st));left:16px;width:min(calc(100vw - 96px),380px);padding:11px 15px;font-size:14px;background:rgba(20,12,6,.86);border-radius:18px;box-shadow:0 0 40px rgba(255,170,60,.28)}
@@ -141,7 +140,7 @@ sup{font-size:.72em;line-height:0}
 #u-list b{align-self:end;font-family:Batang,serif;font-size:17px;line-height:1.3}#u-list span{align-self:start;font-size:14px;color:var(--dim)}
 #replay{min-height:46px;padding:0 24px;font-size:16px;color:var(--ink);text-shadow:0 0 8px #000}
 #go:disabled{background:rgba(255,240,215,.16);color:var(--ink);box-shadow:none}
-.quiet #dock,.quiet #side,.quiet #clock,.quiet #labels,.quiet #prayers,.quiet #panel{opacity:0;pointer-events:none;visibility:hidden}
+.quiet #dock,.quiet #side,.quiet #clock,.quiet #labels,.quiet #panel{opacity:0;pointer-events:none;visibility:hidden}
 .focus #dock{transform:translateY(110%)}
 .focus #toast{bottom:calc(300px + var(--sb))}
 @media(min-width:800px){#panel{margin:0 24px 0 auto;width:400px;inset:auto 0 24px auto;background:var(--slab);border-radius:24px;padding:20px}.focus #toast{bottom:80px}.focus #dock{transform:none;pointer-events:none;opacity:0}#title{padding-bottom:9vh}}

@@ -81,7 +81,7 @@ export function makeUniverse(seed) {
     add(t[1], '첫 생명', '바닷속 어딘가에서 무언가가 스스로를 베낍니다', { life: .25, creature: germ, heat: .56 });
     add(t[2], '바다의 시대', '바다가 눈과 지느러미로 가득 찹니다', { life: .6, creature: clan([pick(['dunk', 'anomalo']), pick(['squid', 'diamond']), 'whale'], p, 'trilobite'), veg: .1 });
     add(t[3], '숲의 시대', `${hueName(p.hV + .05)} 숲이 땅을 덮습니다`, { life: .85, creature: clan([pick(['heir', 'strider']), 'dragonfly', 'eagle'], p, 'sauropod'), veg: 1 });
-    add(t[4], '꿈꾸는 자들', '밤의 땅에 처음으로 불빛이 켜지고, 기도가 들려옵니다', { life: 1, creature: clan(['heir', pick(['eagle', 'ray']), 'crystal'], p, 'human'), veg: 1, city: 1 });
+    add(t[4], '꿈꾸는 자들', '밤의 땅에 처음으로 불빛이 켜집니다', { life: 1, creature: clan(['heir', pick(['eagle', 'ray']), 'crystal'], p, 'human'), veg: 1, city: 1 });
     add(t[5], '저무는 시대', '불빛은 꺼지고 숲만 남았습니다', { life: .6, creature: clan(['strider', 'dragonfly'], p, 'heir'), veg: .5, heat: .62, cloud: .4 });
     if (type === 'yellow' || type === 'orange' || type === 'binary') {
       add(L * .97, '적색거성', '연료가 바닥난 별이 안쪽 행성을 삼키며 부풉니다', { ...hot, air: 0, sr: 14, sc: '#ff2f08', sh: '#ffa040', sp: .62, atm: '#ff5a2a' });

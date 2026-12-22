@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LAWS, PRAYERS, CREATURES } from './data.js';
+import { LAWS, CREATURES } from './data.js';
 import { SOLAR, makeUniverse } from './universe.js';
 import { loadBakeAssets } from './gfx/bake.js';
 import { planetTime, GLIGHT } from './gfx/planet.js';
@@ -20,7 +20,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const touch = matchMedia('(pointer:coarse)').matches, LOW = touch || (navigator.hardwareConcurrency ?? 8) < 6;
 
 const ICON = {
-  pray: '<path d="M12 3c-1 3-4 7-4 11v5M12 3c1 3 4 7 4 11v5M12 3v10M5 21h14"/>', sound: '<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a9 9 0 010 12"/>', book: '<path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/>', cosmos: '<circle cx="12" cy="12" r="2.200" fill="currentColor"/><path d="M12 7V2.500M12 17v4.500M7 12H2.500M17 12h4.500M8.500 8.500L5.300 5.300M15.500 15.500l3.200 3.200M15.500 8.500l3.200-3.200M8.500 15.500l-3.200 3.200"/>', reset: '<path d="M4 5v5h5M4.6 10a8 8 0 111 6"/>', play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  sound: '<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a9 9 0 010 12"/>', book: '<path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/>', cosmos: '<circle cx="12" cy="12" r="2.200" fill="currentColor"/><path d="M12 7V2.500M12 17v4.500M7 12H2.500M17 12h4.500M8.500 8.500L5.300 5.300M15.500 15.500l3.200 3.200M15.500 8.500l3.200-3.200M8.500 15.500l-3.200 3.200"/>', reset: '<path d="M4 5v5h5M4.6 10a8 8 0 111 6"/>', play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
   crush: '<circle cx="12" cy="12" r="2.500" fill="currentColor"/><path d="M3 3l5 5M8 4v4H4M21 3l-5 5M16 4v4h4M3 21l5-5M4 16h4v4M21 21l-5-5M20 16h-4v4"/>',
   hand: '<path d="M8 12V6a1.5 1.5 0 013 0v5V4.500a1.500 1.500 0 013 0V11V6a1.500 1.500 0 013 0v8c0 4-2 7-6 7-3 0-4.500-2-6.500-6-.8-1.700 1-2.700 2-1.500z"/>', merge: '<circle cx="8.500" cy="12" r="5"/><circle cx="15.500" cy="12" r="5"/>', smash: '<path d="M12 3l2 6 6-2-4 5 5 4-6 .5L15 22l-4-5-5 3 1-6-5-3 6-1-1-5z"/>', moon: '<circle cx="10" cy="13" r="5"/><circle cx="19" cy="6" r="1.800"/><path d="M4 18C-1 22 8 19 14 14M17 11c4-4 5-7 1-5"/>', hole: '<circle cx="12" cy="12" r="4" fill="currentColor"/><ellipse cx="12" cy="12" rx="10" ry="4"/>', white: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>', warp: '<path d="M3 12h12M10 6l7 6-7 6M3 7h4M3 17h4M20 5v14"/>',
   deep: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.800" fill="currentColor"/>',
@@ -31,8 +31,8 @@ const icon = n => `<i><svg viewBox="0 0 24 24">${ICON[n]}</svg></i>`;
 
 const audio = makeAudio();
 let save = {}; try { save = JSON.parse(localStorage.getItem('almighty') || '{}'); } catch { }
-const laws = new Set(save.laws ?? []), seeds = save.seeds ?? []; audio.music = save.music ?? true; audio.prayer = save.prayer ?? true;
-const store = () => { try { localStorage.setItem('almighty', JSON.stringify({ laws: [...laws], seeds, music: audio.music, prayer: audio.prayer })); } catch { } };
+const laws = new Set(save.laws ?? []), seeds = save.seeds ?? []; audio.music = save.music ?? true;
+const store = () => { try { localStorage.setItem('almighty', JSON.stringify({ laws: [...laws], seeds, music: audio.music })); } catch { } };
 
 // --- 화면 알림 ---
 let toastT, lawT; const lawQ = [];
@@ -109,12 +109,11 @@ function setPlay() { $('b-play').innerHTML = icon(playing ? 'pause' : 'play'); }
 $('b-play').onclick = () => { if (world.p >= end() - .001) world.setTime(0, true); playing = !playing; setPlay(); audio.play('tap'); };
 function buildTime() { $('t').max = end(); $('t').value = world.p; $('t').style.setProperty('--bar', world.uni.bar); $('ticks').innerHTML = world.uni.eras.map((_, i) => `<i style="left:${i / end() * 100}%"></i>`).join(''); }
 $('t').oninput = e => { let p = +e.target.value; const r = Math.round(p); if (Math.abs(p - r) < .09) p = r; world.setTime(p, true); endT = p >= end() ? 5 : 0; };
-$('b-prayer').onclick = () => { audio.prayer = !audio.prayer; audio.start(); sync(); store(); if (!audio.prayer) prayers.splice(0).forEach(p => p.el.remove()); toast(audio.prayer ? '기도 소리가 들려옵니다' : '기도 소리를 껐습니다'); };
 $('b-music').onclick = () => { audio.music = !audio.music; audio.start(); sync(); store(); };
 $('b-reset').onclick = () => { unfocus(); world.reset(); world.lost.clear(); flash = .7; audio.play('white'); toast(`${KO(world.uni.solar ? '태양계' : world.uni.ko, '을', '를')} 처음 모습으로 되돌렸습니다`); };
 $('b-codex').onclick = () => { const k = Object.keys(LAWS).filter(x => !['galaxy', 'cluster', 'attractor', 'web'].includes(x)); $('c-n').textContent = `${k.length}개 가운데 ${k.filter(x => laws.has(x)).length}개를 찾았습니다`; $('c-list').innerHTML = k.map(x => laws.has(x) ? `<li><b>${LAWS[x][0]}</b><p>${LAWS[x][1]}</p></li>` : `<li class="no"><b>${LAWS[x][0]}</b><p>아직 일으키지 못했습니다</p></li>`).join(''); $('codex').hidden = false; };
 $('c-close').onclick = () => $('codex').hidden = true; $('codex').onclick = e => { if (e.target.id === 'codex') $('codex').hidden = true; };
-function sync() { $('b-prayer').setAttribute('aria-pressed', audio.prayer); $('b-music').setAttribute('aria-pressed', audio.music); } sync();
+function sync() { $('b-music').setAttribute('aria-pressed', audio.music); } sync();
 
 // --- 행성에 다가가기 ---
 function focus(b) { sel = b; mode = 'focus'; $('toast').classList.remove('on'); body.classList.add('focus'); if (!b.hole) world.detail(b); cam.yaw = 1.05; cam.pitch = .2; cam.zoom = 1; G.fade = 0; openPanel(b); }
@@ -203,7 +202,7 @@ function over({ b, from, e, g }) { const n = spotUp(b), y = Math.atan2(n.x, n.z)
 function mark({ b, a }) { b.still = 1; slowmo = .1; v1.copy(b.pos).addScaledVector(spotUp(b), b.scale).project(camera); const x = v1.x * .5, y = v1.y * .5; post.u.uLc.value.set(x, y); trip.ring((x + .5) * W, (.5 - y) * H, Math.min(W, H) * .07, a, W, H); }
 function land(b, sea, says, load, arrive) {
   if (seq) return;
-  body.classList.add('quiet'); $('toast').classList.remove('on'); audio.play('aim'); prayers.splice(0).forEach(p => p.el.remove()); mode = 'land'; lifeBody = b; let ready = false;
+  body.classList.add('quiet'); $('toast').classList.remove('on'); audio.play('aim'); mode = 'land'; lifeBody = b; let ready = false;
   spotAt = world.spot(b, v1.copy(camera.position).sub(b.pos), sea); const from = { t: cam.t.clone().sub(b.pos), y: cam.y, p: cam.p, l: Math.log(Math.max(.3, cam.dist / b.scale - 1)) }; trip.spot(spotAt.ko, says);
   chase = { b, from, e: 0, g: 0, a: 0 }; play(3.2, (k, t, dt) => { chase.e = smooth(clamp(t / 1.2)); chase.g = glide(clamp((t - 1.1) / 2.1)); chase.a = damp(chase.a, t > 2.7 ? 0 : 1, 5, dt); if (t > 1.05 && !ready) { ready = true; load(); resize(); renderer.compileAsync?.(life.scene, life.cam)?.catch?.(() => { }); } },
     () => { chase = null; moveCam(0); post.snap(scene, camera, 1); post.u.uLc.value.set(0, 0); trip.spot(); fall = 1; opening = 0; arrive(); });
@@ -220,7 +219,7 @@ $('l-exit').onclick = () => { if (mode === 'life') ascend(); }; $('m-exit').oncl
 function ascend(then) {
   if (seq) return; const near = !then && (mode === 'life' || micro.q < LAND) && lifeBody.alive; if (near) { post.u.uLens.value.w = 0; post.snap(life.scene, life.cam, 1.1); }
   const home = () => {
-    life.exit(); if (mode === 'micro') { micro.exit(); trip.close(); audio.glide = 0; post.ride(null); if (dpr0 > dpr) dpr = dpr0; resize(); } fall = 0; post.u.uLens.value.w = 0; G.key = ''; G.fade = 0; post.rp.scene = scene; post.rp.camera = camera; post.bloom.threshold = 1; $('life').hidden = true; prayers.splice(0).forEach(p => p.el.remove()); mode = 'sys';
+    life.exit(); if (mode === 'micro') { micro.exit(); trip.close(); audio.glide = 0; post.ride(null); if (dpr0 > dpr) dpr = dpr0; resize(); } fall = 0; post.u.uLens.value.w = 0; G.key = ''; G.fade = 0; post.rp.scene = scene; post.rp.camera = camera; post.bloom.threshold = 1; $('life').hidden = true; mode = 'sys';
     if (lifeBody.alive) { focus(lifeBody); camSnap(); } else { sel = null; body.classList.remove('focus'); $('panel').hidden = true; }
   };
   if (!near) { if (then) { home(); body.classList.remove('quiet'); return; } let ok = false; mode === 'micro' && (micro.run = 0); return play(1.1, (k, t) => { post.u.uFade.value = t < .45 ? t / .45 : 1 - (t - .45) / .65; if (t >= .45 && !ok) { ok = true; home(); } }, () => { post.u.uFade.value = 0; body.classList.remove('quiet'); }); }
@@ -257,7 +256,7 @@ const BANG = 4.6, born = () => makeUniverse(1 + Math.floor(Math.random() * 99999
 const say = (a, b) => { $('w-beta').textContent = a; $('w-text').textContent = b; for (const e of $('warp').children) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; } };
 function setDisk() { const u = world.uni, D = disk.userData.u; D.uG.value.fill(0).set(u.planets.slice(0, 9).map(d => d.R)); D.uC.value.set(u.eras[0].sh).lerp(new THREE.Color('#ff9a4a'), .5); }
 function swap(u) { dropNebula(); world.crunch = dust = 0; world.load(u); setDisk(); sky.userData.rebake(u.sky); buildTime(); }
-function clear() { unfocus(); if (grab) drop(true); prayers.splice(0).forEach(p => p.el.remove()); setTool('hand'); playing = false; setPlay(); endT = 0; $('cosmos').hidden = $('end').hidden = true; $('toast').classList.remove('on'); clearTimeout(lawT); lawQ.length = 0; $('law').classList.remove('on'); body.classList.add('quiet'); }
+function clear() { unfocus(); if (grab) drop(true); setTool('hand'); playing = false; setPlay(); endT = 0; $('cosmos').hidden = $('end').hidden = true; $('toast').classList.remove('on'); clearTimeout(lawT); lawQ.length = 0; $('law').classList.remove('on'); body.classList.add('quiet'); }
 function bigbang(u, now) {
   if (seq || (mode !== 'sys' && mode !== 'focus')) return; clear(); mode = 'bang'; const port = camera.aspect < 1, t0 = cam.t.clone(), d0 = cam.dist, p0 = cam.p, far = sysDist(); cam.yaw = cam.y; let yaw = cam.y, n = 0; $('warp').hidden = false; if (!now) audio.play('crunch'); shake = .4;
   const cue = [[0, () => say('대수축', '거인이 이 우주의 빛을 모두 거두어들입니다')], [2.5, () => say('한 점', '별도 행성도 시간도 손안에 모였습니다')], [4, () => { say('', ''); world.vis = world.glow = 0; swap(u); world.vis = world.glow = 0; }],
@@ -292,23 +291,6 @@ $('b-cosmos').onclick = () => {
 };
 $('u-list').onclick = e => { const b = e.target.closest('button'); if (b) hop(+b.dataset.s ? makeUniverse(+b.dataset.s) : SOLAR); };
 $('u-bang').onclick = () => bigbang(born()); $('u-close').onclick = () => $('cosmos').hidden = true; $('cosmos').onclick = e => { if (e.target.id === 'cosmos') $('cosmos').hidden = true; };
-
-// --- 기도 ---
-const prayers = []; let prayT = 5;
-function pray(dt) {
-  let crowd = 0; for (const b of world.bodies) crowd += b.life > .45 ? b.life : 0; audio.crowd = ready && mode !== 'title' ? Math.min(crowd, 3) / 3 + (crowd ? .15 : 0) : 0; audio.near = mode === 'life' ? .7 : mode === 'focus' && sel?.life > .45 ? .6 : 0;
-  prayT -= dt; const quiet = body.classList.contains('quiet') && mode !== 'life';
-  if (prayT < 0 && audio.prayer && !quiet && mode !== 'title' && prayers.length < (mode === 'sys' ? 2 : 1)) {
-    prayT = 5 + Math.random() * 4; const c = world.bodies.filter(b => b.life > .45 && (mode !== 'focus' || b === sel)), b = mode === 'life' ? lifeBody : c[Math.random() * c.length | 0];
-    if (b) { const k = mode === 'life' ? life.me : world.creature(b), L = PRAYERS[k === 'human' ? 'human' : ['trilobite', 'microbe', 'cyano', 'anomalo', 'dunk', 'bluewhale'].includes(k) ? 'sea' : ['sauropod', 'mammoth', 'tetrapod', 'trex', 'ptero', 'purga', 'croc', 'saber', 'deer', 'eagle', 'dragonfly'].includes(k) ? 'beast' : 'alien'], el = document.createElement('button'); const Q = L.filter(s => !s.includes('검은 구멍') || world.holes.some(h => !h.white)); el.textContent = Q[Math.random() * Q.length | 0]; $('prayers').append(el); const p = { el, b, t: 0, who: mode === 'life' ? life.flock[1 + (Math.random() * (life.flock.length - 1) | 0)] : null, a: Math.random() * 6.28 }; el.onclick = () => answer(p); prayers.push(p); p.who?.pray?.(1); }
-  }
-  for (let i = prayers.length; i--;) { const p = prayers[i]; p.t += dt; if (p.t > 7) p.el.style.opacity = 0; if (p.t > 8 || (!p.who && !p.b.alive)) { p.el.remove(); p.who?.pray?.(0); prayers.splice(i, 1); continue; }
-    if (p.who) { v1.copy(p.who.p); v1.y += p.who.ch * 1.5 + .4; v1.project(life.cam); } else { v1.copy(p.b.pos); v1.y += p.b.r * 1.1; v1.project(camera); } const w = p.el.offsetWidth, h = p.el.offsetHeight, x = clamp((v1.x * .5 + .5) * W, 8, W - w - 8), y = clamp((-v1.y * .5 + .5) * H - h - 6, 130, H - 300); p.el.style.transform = `translate(${x}px,${y}px)`; p.el.style.visibility = v1.z > 1 ? 'hidden' : ''; }
-}
-function answer(p) {
-  audio.start(); audio.play('answer'); const i = prayers.indexOf(p); if (i < 0) return; prayers.splice(i, 1); p.el.remove(); G.pow = 2.2; flash = .18; toast('기도에 응답했습니다'); const b = p.b;
-  if (p.who) { p.who.pray?.(0); life.bless(p.who); } else { G.reach = 1.4; G.tb = b; fx.burst(b.pos, { n: 600, speed: 2.4 * b.r, life: 2.6, size: .07 * b.r, col: [1.5, 1.05, .4], r: b.r * 1.1, base: b.vel }); fx.wave(b.pos, b.r * 5, [1.2, .9, .4], 1.4); }
-}
 
 // --- 입력 ---
 const ptr = new Map(); let grab = null, moved = 0, downT = 0, pinch = 0, stick = null; const joy = { x: 0, y: 0 }, keys = {};
@@ -403,7 +385,7 @@ export function tick(dt) {
     if (endT > 0 && (endT -= dt) <= 0 && world.p > end() - .1 && mode === 'sys') { $('e-text').textContent = `${world.uni.solar ? '백억 년을 함께한 태양계가 끝났습니다' : `${world.uni.star}의 시간이 끝났습니다`}. 거인의 손에는 아직 빛이 남아 있습니다. 모두 모아 터뜨리면 새 우주가 태어납니다.`; $('end').hidden = false; body.classList.add('quiet'); }
     if ((ui -= dt) < 0) { ui = .15; $('year').textContent = world.uni.text(world.y); if (document.activeElement !== $('t') || playing) $('t').value = world.p; if (sel && !sel.hole && mode === 'focus') { const e = world.eco(sel); e.life = sel.life; for (const m of $('p-meters').querySelectorAll('b')) m.style.setProperty('--v', e[m.dataset.m].toFixed(3)); if (sel._c !== world.creature(sel)) openPanel(sel); if (sel.id === 'earth') world.detail(sel); } }
   }
-  pray(dt); audio.update(); flash *= Math.exp(-dt * 4.2); post.u.uTime.value = time % 1000; post.u.uFlash.value = flash; post.u.uExp.value = mode === 'life' || (mode === 'micro' && micro.q < LAND) ? .92 : 1;
+  audio.update(); flash *= Math.exp(-dt * 4.2); post.u.uTime.value = time % 1000; post.u.uFlash.value = flash; post.u.uExp.value = mode === 'life' || (mode === 'micro' && micro.q < LAND) ? .92 : 1;
 }
 export function draw() { post.comp.render(); trip.shot(canvas); }
 function loop(now) {

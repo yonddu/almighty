@@ -1,9 +1,8 @@
 // 모든 소리는 파일 없이 WebAudio 로 그 자리에서 만든다.
 export function makeAudio() {
-  let ac, master, music, prayer, slide, wind, verb, noise, drone, chord = 0, next = 0, pv = [], ready = false;
-  const A = { music: true, prayer: true, crowd: 0, near: 0, glide: 0, depth: 0, ctx: () => ac, muffle: () => { } };
+  let ac, master, music, slide, wind, verb, noise, drone, chord = 0, next = 0, ready = false;
+  const A = { music: true, glide: 0, depth: 0, ctx: () => ac, muffle: () => { } };
   const CH = [[55, 82.4, 110, 164.8, 220, 246.9], [43.65, 87.3, 130.8, 174.6, 220, 329.6], [49, 73.4, 98, 146.8, 196, 293.7], [41.2, 82.4, 123.5, 164.8, 196, 246.9]];
-  const VOW = [[730, 1090], [270, 2290], [300, 870], [530, 1840], [570, 840], [440, 1020]];
   const g = (v, to) => { const n = ac.createGain(); n.gain.value = v; n.connect(to); return n; };
   A.build = (ctx, dest) => {
     ac = ctx; const len = ac.sampleRate * 4, ir = ac.createBuffer(2, len, ac.sampleRate);
@@ -14,11 +13,6 @@ export function makeAudio() {
     drone = CH[0].map((f, i) => [-1, 1].map(s => { const o = ac.createOscillator(), fl = ac.createBiquadFilter(), a = g(0, music); o.type = i < 2 ? 'sine' : 'sawtooth'; o.frequency.value = f; o.detune.value = s * (4 + i); fl.type = 'lowpass'; fl.frequency.value = 260 + i * 90; const l = ac.createOscillator(), lg = g(90, fl.frequency); l.frequency.value = .03 + i * .017; l.connect(lg); l.start(); o.connect(fl).connect(a); o.start(); a.gain.value = i < 2 ? .16 : .05; return o; }));
     // 크기를 오르내리는 동안 흐르는 바람. 빠를수록 크고, 작은 곳일수록 높다
     { const n = ac.createBufferSource(); slide = ac.createBiquadFilter(); slide.type = 'bandpass'; slide.Q.value = 1.1; slide.frequency.value = 300; wind = g(0, master); wind.connect(verb); n.buffer = noise; n.loop = true; n.connect(slide).connect(wind); n.start(); }
-    // 기도: 숨소리와 성대음을 모음 공명으로 걸러 웅얼거리는 군중을 만든다
-    prayer = g(0, master); prayer.connect(g(.9, verb));
-    for (let i = 0; i < 9; i++) { const o = ac.createOscillator(), n = ac.createBufferSource(), f1 = ac.createBiquadFilter(), f2 = ac.createBiquadFilter(), e = ac.createGain(), p = ac.createStereoPanner(), ng = ac.createGain(), og = ac.createGain();
-      const base = i < 5 ? 96 + i * 13 : 170 + (i - 5) * 24; o.type = 'sawtooth'; o.frequency.value = base; n.buffer = noise; n.loop = true; f1.type = f2.type = 'bandpass'; f1.Q.value = 7; f2.Q.value = 9; p.pan.value = i / 4 - 1; e.gain.value = 0; og.gain.value = .5; ng.gain.value = i % 3 ? .1 : .5;
-      o.connect(og); n.connect(ng); for (const s of [og, ng]) { s.connect(f1); s.connect(f2); } f1.connect(e); f2.connect(e); e.connect(p).connect(prayer); o.start(); n.start(0, i * .2); pv.push({ o, f1, f2, e, base, t: 0, left: 3 + i, rate: .15 + Math.random() * .1 }); }
     ready = true;
   };
   A.start = () => { if (ready) { ac.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(); A.build(c, c.destination); };
@@ -26,12 +20,7 @@ export function makeAudio() {
     if (!ready) return; const t = ac.currentTime;
     music.gain.setTargetAtTime(A.music ? .34 : 0, t, .4);
     wind.gain.setTargetAtTime(A.music ? Math.min(.2, A.glide * .42) : 0, t, .16); slide.frequency.setTargetAtTime(220 + 900 * A.depth + 1500 * Math.min(1, A.glide), t, .2);
-    prayer.gain.setTargetAtTime(A.prayer && A.crowd > .02 ? Math.min(1.1, .22 + A.crowd * .4 + A.near * .5) : 0, t, .6);
     if (t > next) { next = t + 11; chord = (chord + 1) % 4; drone.forEach((p, i) => p.forEach(o => o.frequency.setTargetAtTime(CH[chord][i], t, 2.2))); if (A.music) for (let i = 0; i < 3; i++) bell(CH[chord][3 + (Math.random() * 3 | 0)] * 2, t + 1.5 + i * 2.4 + Math.random(), .05); }
-    for (const v of pv) if (t > v.t) { // 한 음절씩
-      const d = v.rate * (.7 + Math.random() * .9); v.t = t + d; if (--v.left < 0) { v.left = 5 + Math.random() * 9 | 0; v.t = t + .6 + Math.random() * 1.6; v.e.gain.setTargetAtTime(0, t, .08); continue; }
-      const w = VOW[Math.random() * 6 | 0], up = v.base > 160 ? 1.16 : 1; v.f1.frequency.setTargetAtTime(w[0] * up, t, .03); v.f2.frequency.setTargetAtTime(w[1] * up, t, .03); v.o.frequency.setTargetAtTime(v.base * (1 + (v.left % 4 ? 0 : -.12) + (Math.random() - .5) * .03), t, .05);
-      v.e.gain.setTargetAtTime(.32 + Math.random() * .3, t, .025); v.e.gain.setTargetAtTime(.06, t + d * .62, .04); }
   };
   const osc = (type, f0, f1, t, d, vol, to = master) => { const o = ac.createOscillator(), a = g(0, to); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + d); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vol, t + Math.min(.04, d * .2)); a.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(a); o.start(t); o.stop(t + d + .1); return a; };
   const nz = (f0, f1, t, d, vol, q = .7, type = 'lowpass') => { const n = ac.createBufferSource(), f = ac.createBiquadFilter(), a = g(0, master); n.buffer = noise; n.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vol, t + Math.min(.05, d * .3)); a.gain.exponentialRampToValueAtTime(.0008, t + d); n.connect(f).connect(a); a.connect(verb); n.start(t, Math.random()); n.stop(t + d + .1); };
@@ -52,6 +41,6 @@ export function makeAudio() {
     law: t => { [523, 784, 1047].forEach((f, i) => bell(f, t + i * .13, .1)); }, life: t => { [330, 440, 554, 659].forEach((f, i) => bell(f, t + i * .16, .08)); }, answer: t => { [392, 494, 587, 784].forEach((f, i) => bell(f, t + i * .09, .1)); }, tap: t => osc('sine', 660, 520, t, .08, .07), roar: t => { osc('sawtooth', 92, 38, t, 1.7, .5); osc('sawtooth', 131, 52, t, 1.5, .3); nz(700, 120, t, 1.7, .8, 2); }, song: t => { [[150, 420, 0, 1.5], [420, 190, 1.3, 1.9], [230, 330, 2.6, 1.4]].forEach(([a, b, d, l]) => { osc('sine', a, b, t + d, l, .22, verb); osc('sine', a * 2.01, b * 2.01, t + d, l, .06, verb); osc('sine', a, b, t + d, l, .1); }); }, dash: t => nz(300, 2200, t, .6, .4, 1.5, 'bandpass'), crush: t => { osc('sawtooth', 30, 420, t, 2.6, .2); osc('sine', 90, 24, t, 2.7, .7); nz(120, 5000, t, 2.6, .5, 3, 'bandpass'); }, crunch: t => { osc('sawtooth', 28, 700, t, 3.5, .22); osc('sine', 60, 1400, t, 3.5, .3); nz(90, 9000, t, 3.5, .7, 2, 'bandpass'); }, bang: t => { nz(9000, 40, t, 7, 1.5); nz(1200, 30, t, 9, 1.1); osc('sine', 150, 18, t, 5, 1.2); osc('sawtooth', 60, 20, t, 6, .4); [110, 165, 220, 277, 330, 440].forEach((f, i) => bell(f, t + 8 + i * .35, .09)); }, moon: t => { bell(660, t, .12); nz(900, 3000, t, .6, .12, 2, 'bandpass'); },
   };
   A.tone = i => { if (ready && A.music) { bell(165 * Math.pow(2, Math.floor(i / 5) * .5 + [0, 2, 4, 7, 9][i % 5] / 12), ac.currentTime + .02, .12); nz(300 + i * 160, 1600 + i * 500, ac.currentTime + .01, .9, .1, 3, 'bandpass'); } };
-  A.play = (n, at) => { if (ready && (A.music || n === 'answer')) S[n]?.(at ?? ac.currentTime + .01); };
+  A.play = (n, at) => { if (ready && A.music) S[n]?.(at ?? ac.currentTime + .01); };
   return A;
 }
