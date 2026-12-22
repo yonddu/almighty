@@ -46,6 +46,6 @@ void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.),c=vUv-.5;float r2=dot(c,c);vec3 col;ve
  gl_FragColor=vec4(mix(col,vec3(0.),uFade),1.);}` }));
   comp.addPass(rp); comp.addPass(bloom); comp.addPass(fin);
   // 단계 사이를 지나는 동안의 속도와 물결을 화면 효과로 옮긴다
-  const ride = m => { const u = fin.material.uniforms, l = m?.levels[Math.min(m.last, Math.max(1, Math.round(m.q + m.rush * .3)))]; u.uRush.value = m?.active ? m.rush : 0; u.uRP.value = m?.phase ?? 0; u.uRing.value.set(m?.ring ?? 9, m?.active ? m.ringA : 0); if (l) u.uRC.value.set(l.bok); };
+  let burnt = false; const ride = m => { const u = fin.material.uniforms, f = m?.active ? m.fire : null; if (f?.k || burnt) { u.uBang.value = f?.k ?? 0; u.uBT.value = f?.t ?? 0; burnt = u.uBang.value > 0; } const l = m?.levels[Math.min(m.last, Math.max(1, Math.round(m.q + m.rush * .3)))]; u.uRush.value = m?.active ? m.rush : 0; u.uRP.value = m?.phase ?? 0; u.uRing.value.set(m?.ring ?? 9, m?.active ? m.ringA : 0); if (l) u.uRC.value.set(l.bok); };
   return { comp, rp, bloom, ride, u: fin.material.uniforms, size(w, h, dpr) { comp.setPixelRatio(dpr); comp.setSize(w, h); fin.material.uniforms.uAsp.value = w / h; } };
 }

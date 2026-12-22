@@ -96,10 +96,10 @@ for(int k=0;k<3;k++)if(a[k]*c[k]<0.&&hits<7){hits++;float s=a[k]/(a[k]-c[k]);vec
 a=c;pt=t;t+=dt;if(o.a>.97)break;}gl_FragColor=o*uA;}`; return m;
     },
     // 굵기가 있는 듯 빛나는 선분 묶음. 끝점은 매 프레임 바꿀 수 있다
-    lines(st, n, col, w = .03, { frag = '', u = {}, p, seg = 1, solid } = {}) {
+    lines(st, n, col, w = .03, { frag = '', def = '', u = {}, p, seg = 1, solid } = {}) {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const A = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), B = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), D = new THREE.InstancedBufferAttribute(new Float32Array(n * 4).fill(1), 4); for (const a of [A, B, D]) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('a', A); g.setAttribute('b', B); g.setAttribute('d', D); g.instanceCount = n;
       const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: !!solid, side: 2, blending: solid ? THREE.NormalBlending : THREE.AdditiveBlending, uniforms: { uT: T, uA: st.uA, uC: { value: C(col) }, uW: { value: w }, ...u }, vertexShader: `attribute vec3 a,b;attribute vec4 d;varying vec2 vU;varying vec4 vD;varying float vL,vN,vG;uniform float uW;void main(){vG=(float(gl_InstanceID%${seg})+position.x)/${seg}.;vec4 p=modelViewMatrix*vec4(a,1.),q=modelViewMatrix*vec4(b,1.);vec3 e=q.xyz-p.xyz;vL=length(b-a);vec4 v=mix(p,q,position.x);vec3 s=normalize(cross(e,v.xyz)+1e-5);v.xyz+=s*position.y*uW*d.w*length(modelMatrix[0].xyz);vU=vec2(position.x,position.y);vD=d;vN=smoothstep(.5,2.6,-v.z);gl_Position=projectionMatrix*v;}`,
-        fragmentShader: NOISE + `varying vec2 vU;varying vec4 vD;varying float vL,vN,vG;uniform float uT,uA;uniform vec3 uC;void main(){float y=vU.y,g=exp(-y*y*5.)*(1.-y*y);vec3 c=uC*vD.rgb;${frag}${solid ? 'float z=sqrt(max(0.,1.-y*y));if(vD.w<=0.)discard;gl_FragColor=vec4(c*(.25+.75*z)+pow(z,24.)*.25,uA*vN*smoothstep(0.,.35,z));' : 'gl_FragColor=vec4(c*g*uA*vN,1.);'}}` })); m.frustumCulled = false; m.renderOrder = 4; (p ?? st.g).add(m);
+        fragmentShader: NOISE + `varying vec2 vU;varying vec4 vD;varying float vL,vN,vG;uniform float uT,uA;uniform vec3 uC;${def}void main(){float y=vU.y,g=exp(-y*y*5.)*(1.-y*y);vec3 c=uC*vD.rgb;${frag}${solid ? 'float z=sqrt(max(0.,1.-y*y));if(vD.w<=0.)discard;gl_FragColor=vec4(c*(.25+.75*z)+pow(z,24.)*.25,uA*vN*smoothstep(0.,.35,z));' : 'gl_FragColor=vec4(c*g*uA*vN,1.);'}}` })); m.frustumCulled = false; m.renderOrder = 4; (p ?? st.g).add(m);
       return { m, set(i, p, q, r = 1, gg = 1, b = 1, w = 1) { A.setXYZ(i, p.x, p.y, p.z); B.setXYZ(i, q.x, q.y, q.z); D.setXYZW(i, r, gg, b, w); }, flush() { A.needsUpdate = B.needsUpdate = D.needsUpdate = true; } };
     },
   };
@@ -115,13 +115,13 @@ a=c;pt=t;t+=dt;if(o.a>.97)break;}gl_FragColor=o*uA;}`; return m;
   M.size = () => { const i = clamp(floor(M.q), 0, M.last - 1), f = M.q - i; return L[i].e + (L[i + 1].e - L[i].e) * f; };
   M.level = () => clamp(Math.round(M.q), M.from, M.last); M.live = i => live.get(i);
   M.act = () => { const s = live.get(M.level()); s?.act?.(); return !!s?.act; };
-  M.enter = from => { M.active = true; M.from = from; M.q = M.to = from; [M.yaw, M.pitch] = L[max(1, from)].view; jump = null; vel = pull = queue = M.run = M.rush = shake = roll = 0; M.ring = 9; if (from) ensure(from); };
+  M.enter = from => { M.active = true; M.from = from; M.q = M.to = from; [M.yaw, M.pitch] = L[max(1, from)].view; jump = null; vel = pull = queue = M.run = M.rush = shake = roll = M.lens = 0; M.ring = 9; if (from) ensure(from); };
   M.exit = () => { for (const i of [...live.keys()]) drop(i); M.active = false; };
   M.look = (dx, dy) => { held = 2.5; M.yaw -= dx * .006; M.pitch = clamp(M.pitch + dy * .005, -1.3, 1.3); };
 
   // 단계 사이의 움직임은 용수철이다. 들어갈 때는 움찔 물러섰다가 점점 빨라지며 빨려 들고, 나올 때는 눌렸다가 튕겨 나간다. 둘 다 지나쳤다가 되돌아온다
   let jump = null, vel = 0, pull = 0, pullT = 9, queue = 0, calm = 0, shake = 0, roll = 0; const inward = d => out ? d < 0 : d > 0;
-  Object.assign(M, { run: 0, rush: 0, phase: 0, ring: 9, ringA: 0, busy: false });
+  Object.assign(M, { run: 0, rush: 0, phase: 0, ring: 9, ringA: 0, busy: false, lens: 0, jolt(x) { shake = max(shake, x); M.ring = 0; M.ringA = x; } });
   M.leap = d => {
     const a = jump ? jump.to : Math.round(M.to), b = clamp(a + d, M.from, M.last), s = sign(d); if (b === a) { if (!jump) vel += s * 1.6; M.edge?.(s); return false; }
     const fresh = !jump || jump.d !== s, inn = inward(s); jump = { a: M.q, to: b, d: s, t: fresh ? 0 : 1, pre: fresh ? inn ? .15 : .12 : 0, near: 0, hit: 0, cut: abs(b - M.q) > 1.6 }; pull = queue = 0; if (fresh || jump.cut) M.on?.(inn ? 'suck' : 'spring', abs(b - M.q)); return true;
@@ -156,7 +156,7 @@ a=c;pt=t;t+=dt;if(o.a>.97)break;}gl_FragColor=o*uA;}`; return m;
     for (const [i, st] of live) { const d = q - i, a = smooth(-.72, -.34, d) * (1 - smooth(.42, .8, d)); st.uA.value = i === M.last && d > 0 ? 1 : a; st.g.visible = a > .004; const s = grow(i, q); st.g.scale.setScalar(s); st.g.position.copy(at); if (hot) st.g.position.addScaledVector(hot, i <= i0 ? -hs * w : hs * (1 - w)); st.g.quaternion.copy(own(i)); st.s = s; if (st.g.visible || d > -1) { st.tick(dt, t, a); st.fx?.flush(); } }
     if (dq) { const u = [A.view, B.view]; u.forEach((v, k) => { if (!v || held > 0) return; const w = (k ? f : 1 - f) * (1 - exp(-abs(dq) * 5)); let e = v[0] - M.yaw; e -= Math.round(e / 6.2832) * 6.2832; M.yaw += e * w; M.pitch += (v[1] - M.pitch) * w; }); } held -= dt; M.yaw += dt * .035; const D = cam.aspect < 1 ? 11.5 : 9.5, cp = cos(M.pitch); cam.position.set(sin(M.yaw) * cp * D, sin(M.pitch) * D, cos(M.yaw) * cp * D); cam.lookAt(0, 0, 0);
     // 빨려 드는 동안 시야가 넓어지고 몸이 비틀리며, 닿는 순간 흔들린다
-    cam.rotateZ(roll + shake * .035 * sin(t * 47)); cam.rotateX(shake * .012 * sin(t * 61)); cam.rotateY(shake * .012 * sin(t * 53)); const fov = 50 + 34 * smooth(.12, 1.3, abs(M.rush)); if (abs(fov - cam.fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    cam.rotateZ(roll + shake * .035 * sin(t * 47)); cam.rotateX(shake * .012 * sin(t * 61)); cam.rotateY(shake * .012 * sin(t * 53)); const fov = 50 + 34 * smooth(.12, 1.3, abs(M.rush)) + M.lens; if (abs(fov - cam.fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   };
   M.px = h => { PX.value = h * .9; };
   return M;
