@@ -215,7 +215,7 @@ function become(b, c) {
     post.rp.scene = life.scene; post.rp.camera = life.cam; post.bloom.threshold = 1.1; mode = 'life'; audio.play('life'); $('life').hidden = false; $('l-name').textContent = CREATURES[c]; $('l-where').textContent = b.d.home ? `${b.ko}, ${world.uni.text(world.y)}` : world.uni.solar ? b.ko : `${world.uni.ko}, ${b.ko}`; $('l-act').textContent = life.actName(); $('l-eye').setAttribute('aria-pressed', false); $('l-eye').textContent = '눈으로 보기'; $('l-hint').style.opacity = 1; setTimeout(() => $('l-hint').style.opacity = 0, 7000);
   });
 }
-$('l-exit').onclick = () => { if (mode === 'life') ascend(); };
+$('l-exit').onclick = () => { if (mode === 'life') ascend(); }; $('m-exit').onclick = () => { if (mode === 'micro') ascend(); };
 // 하늘로. 땅을 보고 있었으면 그 땅이 행성의 제자리로 작아지고, 더 깊은 곳이었으면 어두워졌다가 돌아온다
 function ascend(then) {
   if (seq) return; const near = !then && (mode === 'life' || micro.q < LAND) && lifeBody.alive; if (near) { post.u.uLens.value.w = 0; post.snap(life.scene, life.cam, 1.1); }
