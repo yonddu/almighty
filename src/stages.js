@@ -45,7 +45,7 @@ gl_FragColor=vec4(c,mix(al,1.,min(f*1.1+sp,1.))*uA*smoothstep(.6,3.,z));}`;
 // ratio: 한 단계 지날 때 화면이 커지는 배율. out: 단계가 오를수록 작아지지 않고 커진다
 export function makeStages({ low, ratio = 42, out = false } = {}) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .1, 300), T = { value: 0 }, PX = { value: 800 };
-  const M = { scene, cam, T, PX, q: 1, to: 1, from: 1, yaw: .4, pitch: .12, active: false, low, auto: false };
+  const M = { scene, cam, T, PX, q: 1, to: 1, from: 1, yaw: .4, pitch: .12, active: false, low };
 
   // --- 도구 ---
   const K = M.kit = {
@@ -96,10 +96,10 @@ for(int k=0;k<3;k++)if(a[k]*c[k]<0.&&hits<7){hits++;float s=a[k]/(a[k]-c[k]);vec
 a=c;pt=t;t+=dt;if(o.a>.97)break;}gl_FragColor=o*uA;}`; return m;
     },
     // 굵기가 있는 듯 빛나는 선분 묶음. 끝점은 매 프레임 바꿀 수 있다
-    lines(st, n, col, w = .03, { frag = '', u = {}, p, seg = 1 } = {}) {
+    lines(st, n, col, w = .03, { frag = '', u = {}, p, seg = 1, solid } = {}) {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const A = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), B = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), D = new THREE.InstancedBufferAttribute(new Float32Array(n * 4).fill(1), 4); for (const a of [A, B, D]) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('a', A); g.setAttribute('b', B); g.setAttribute('d', D); g.instanceCount = n;
-      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: THREE.AdditiveBlending, uniforms: { uT: T, uA: st.uA, uC: { value: C(col) }, uW: { value: w }, ...u }, vertexShader: `attribute vec3 a,b;attribute vec4 d;varying vec2 vU;varying vec4 vD;varying float vL,vN,vG;uniform float uW;void main(){vG=(float(gl_InstanceID%${seg})+position.x)/${seg}.;vec4 p=modelViewMatrix*vec4(a,1.),q=modelViewMatrix*vec4(b,1.);vec3 e=q.xyz-p.xyz;vL=length(b-a);vec4 v=mix(p,q,position.x);vec3 s=normalize(cross(e,v.xyz)+1e-5);v.xyz+=s*position.y*uW*d.w*length(modelMatrix[0].xyz);vU=vec2(position.x,position.y);vD=d;vN=smoothstep(.5,2.6,-v.z);gl_Position=projectionMatrix*v;}`,
-        fragmentShader: NOISE + `varying vec2 vU;varying vec4 vD;varying float vL,vN,vG;uniform float uT,uA;uniform vec3 uC;void main(){float y=vU.y,g=exp(-y*y*5.)*(1.-y*y);vec3 c=uC*vD.rgb;${frag}gl_FragColor=vec4(c*g*uA*vN,1.);}` })); m.frustumCulled = false; m.renderOrder = 4; (p ?? st.g).add(m);
+      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: !!solid, side: 2, blending: solid ? THREE.NormalBlending : THREE.AdditiveBlending, uniforms: { uT: T, uA: st.uA, uC: { value: C(col) }, uW: { value: w }, ...u }, vertexShader: `attribute vec3 a,b;attribute vec4 d;varying vec2 vU;varying vec4 vD;varying float vL,vN,vG;uniform float uW;void main(){vG=(float(gl_InstanceID%${seg})+position.x)/${seg}.;vec4 p=modelViewMatrix*vec4(a,1.),q=modelViewMatrix*vec4(b,1.);vec3 e=q.xyz-p.xyz;vL=length(b-a);vec4 v=mix(p,q,position.x);vec3 s=normalize(cross(e,v.xyz)+1e-5);v.xyz+=s*position.y*uW*d.w*length(modelMatrix[0].xyz);vU=vec2(position.x,position.y);vD=d;vN=smoothstep(.5,2.6,-v.z);gl_Position=projectionMatrix*v;}`,
+        fragmentShader: NOISE + `varying vec2 vU;varying vec4 vD;varying float vL,vN,vG;uniform float uT,uA;uniform vec3 uC;void main(){float y=vU.y,g=exp(-y*y*5.)*(1.-y*y);vec3 c=uC*vD.rgb;${frag}${solid ? 'float z=sqrt(max(0.,1.-y*y));if(vD.w<=0.)discard;gl_FragColor=vec4(c*(.25+.75*z)+pow(z,24.)*.25,uA*vN*smoothstep(0.,.35,z));' : 'gl_FragColor=vec4(c*g*uA*vN,1.);'}}` })); m.frustumCulled = false; m.renderOrder = 4; (p ?? st.g).add(m);
       return { m, set(i, p, q, r = 1, gg = 1, b = 1, w = 1) { A.setXYZ(i, p.x, p.y, p.z); B.setXYZ(i, q.x, q.y, q.z); D.setXYZW(i, r, gg, b, w); }, flush() { A.needsUpdate = B.needsUpdate = D.needsUpdate = true; } };
     },
   };
@@ -108,26 +108,55 @@ a=c;pt=t;t+=dt;if(o.a>.97)break;}gl_FragColor=o*uA;}`; return m;
   let L = [], back = () => { }, held = 0; const live = new Map();
   // e: 화면 높이의 상용로그(m), R: 앞 단계에서 넘어올 때의 배율, off: 화면 가운데에 둘 곳, rot: 이 단계가 쓰는 좌표축
   M.use = (levels, fn) => { L = M.levels = levels; M.last = L.length - 1; back = fn; return M; };
-  function ensure(i) { if (i < 1 || i > M.last || live.has(i)) return live.get(i); const st = { i, g: new THREE.Group(), uA: { value: 0 }, fog: { value: C(L[i].bg[1]).lerp(C(L[i].bg[2]), .4) }, act: null }; scene.add(st.g); live.set(i, st); st.tick = L[i].make(st); return st; }
+  function ensure(i) { if (i < 1 || i > M.last || live.has(i)) return live.get(i); const st = { i, g: new THREE.Group(), uA: { value: 0 }, fog: { value: C(L[i].bg[1]).lerp(C(L[i].bg[2]), .4) }, act: null, hot: null }; scene.add(st.g); live.set(i, st); st.tick = L[i].make(st); M.built?.(st); return st; }
   function drop(i) { const st = live.get(i); if (!st) return; scene.remove(st.g); st.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); if (o.isInstancedMesh) o.dispose(); }); st.free?.(); live.delete(i); }
-  const grow = (i, q) => Math.pow(L[q < i ? i : i + 1]?.R ?? ratio, (q - i) * (out ? -1 : 1));
+  const grow = (i, q) => Math.pow(L[q < i ? i : i + 1]?.R ?? ratio, (q - i) * (out ? -1 : 1)), sign = Math.sign, sqrt = Math.sqrt;
   // 지금 화면의 높이(m)의 상용로그
-  M.size = () => { const i = min(floor(M.q), M.last - 1), f = M.q - i; return L[i].e + (L[i + 1].e - L[i].e) * f; };
+  M.size = () => { const i = clamp(floor(M.q), 0, M.last - 1), f = M.q - i; return L[i].e + (L[i + 1].e - L[i].e) * f; };
   M.level = () => clamp(Math.round(M.q), M.from, M.last); M.live = i => live.get(i);
   M.act = () => { const s = live.get(M.level()); s?.act?.(); return !!s?.act; };
-  M.enter = from => { M.active = true; M.from = from; M.q = M.to = from; [M.yaw, M.pitch] = L[max(1, from)].view; M.auto = false; if (from) ensure(from); };
+  M.enter = from => { M.active = true; M.from = from; M.q = M.to = from; [M.yaw, M.pitch] = L[max(1, from)].view; jump = null; vel = pull = queue = M.run = M.rush = shake = roll = 0; M.ring = 9; if (from) ensure(from); };
   M.exit = () => { for (const i of [...live.keys()]) drop(i); M.active = false; };
   M.look = (dx, dy) => { held = 2.5; M.yaw -= dx * .006; M.pitch = clamp(M.pitch + dy * .005, -1.3, 1.3); };
-  M.zoom = k => { M.auto = false; M.to = clamp(M.to + Math.log(k) * (out ? .55 : -.55), M.from - .2, M.last + .12); return M.to; };
-  M.push = d => { M.auto = false; M.to = clamp(M.to + d, M.from, M.last); };
+
+  // 단계 사이의 움직임은 용수철이다. 들어갈 때는 움찔 물러섰다가 점점 빨라지며 빨려 들고, 나올 때는 눌렸다가 튕겨 나간다. 둘 다 지나쳤다가 되돌아온다
+  let jump = null, vel = 0, pull = 0, pullT = 9, queue = 0, calm = 0, shake = 0, roll = 0; const inward = d => out ? d < 0 : d > 0;
+  Object.assign(M, { run: 0, rush: 0, phase: 0, ring: 9, ringA: 0, busy: false });
+  M.leap = d => {
+    const a = jump ? jump.to : Math.round(M.to), b = clamp(a + d, M.from, M.last), s = sign(d); if (b === a) { if (!jump) vel += s * 1.6; M.edge?.(s); return false; }
+    const fresh = !jump || jump.d !== s, inn = inward(s); jump = { a: M.q, to: b, d: s, t: fresh ? 0 : 1, pre: fresh ? inn ? .15 : .12 : 0, near: 0, hit: 0, cut: abs(b - M.q) > 1.6 }; pull = queue = 0; if (fresh || jump.cut) M.on?.(inn ? 'suck' : 'spring', abs(b - M.q)); return true;
+  };
+  M.goto = i => { const a = jump ? jump.to : Math.round(M.to); return i === a ? false : M.leap(i - a); };
+  // 손가락이나 바퀴. 조금 당기면 고무줄처럼 버티다가, 문턱을 넘으면 뛴다
+  M.zoom = k => { const u = Math.log(k) * (out ? .55 : -.55); pullT = 0; if (jump) { if (jump.t > .45) { queue += u; if (abs(queue) > .3) M.leap(sign(queue)); } return; } pull += u; if (abs(pull) > .22) M.leap(sign(pull)); };
+  M.release = () => { if (!M.run) return; const s = M.run, to = clamp(s > 0 ? Math.ceil(M.q - .12) : floor(M.q + .12), M.from, M.last); M.run = 0; jump = { a: M.q, to, d: s, t: 1, pre: 0, near: 0, hit: 0 }; };
+  function move(dt) {
+    const n = max(1, Math.ceil(dt / .008)), h = dt / n; pullT += dt; if (M.run) jump = null; if (pullT > .14) { pull *= exp(-dt * 16); if (pullT > .5) queue = 0; }
+    for (let i = 0; i < n; i++) {
+      let a = 0; if (M.run) { a = (M.run * 1.55 - vel) * 5; if ((M.q >= M.last && M.run > 0) || (M.q <= M.from + .02 && M.run < 0)) { M.release(); continue; } }
+      else if (jump) {
+        const J = jump, inn = inward(J.d); J.t += h; const tb = J.t - J.pre, e = J.to - M.q; if (tb < 0) a = 600 * (J.a - J.d * (inn ? .05 : .075) - M.q) - 49 * vel;
+        else { if (e * J.d < (inn ? .13 : .16)) J.near = 1; const k = J.near ? inn ? 150 : 130 : inn ? 2 + 150 * smooth(0, .75, tb) : 150, z = J.near ? inn ? .31 : .27 : inn ? .55 : .62; a = k * clamp(e, -1, 1) - 2 * z * sqrt(k) * vel; if (!J.hit && e * J.d <= 0) { J.hit = 1; const s = min(1.2, abs(vel) / 3.2); shake = max(shake, s); M.ring = 0; M.ringA = s * (inn ? 1 : -1); M.on?.(inn ? 'land' : 'bounce', s); } }
+        if (J.cut && (M.q - J.a) * J.d > .55) { M.q = J.to - J.d * .62; J.cut = false; J.skip = J.to - J.d; }
+        if (J.near && abs(e) < .0015 && abs(vel) < .015) { M.q = M.to = J.to; vel = 0; jump = null; break; }
+      } else a = 150 * (M.to + pull * .55 - M.q) - 9 * vel;
+      vel += a * h; M.q += vel * h;
+    }
+    if (jump) M.to = jump.to; else if (M.run) M.to = clamp(Math.round(M.q), M.from, M.last); M.busy = !!jump || !!M.run || abs(pull) > .02; calm = M.busy || abs(vel) > .05 ? 0 : calm + dt;
+    const r = clamp(vel * (out ? -1 : 1) / 3.4, -1.4, 1.4); M.rush += (r - M.rush) * min(1, dt * 14); M.phase += M.rush * dt * 2.6; M.ring += dt * (1.9 - M.ring * .25); M.ringA *= exp(-dt * 2.6); shake *= exp(-dt * 6.5); roll += (M.rush * .34 - roll) * min(1, dt * 6);
+  }
   M.update = dt => {
-    T.value += dt; const t = T.value; if (M.auto) { M.to = min(M.last, M.to + dt * .12); if (M.to >= M.last) M.auto = false; } const sp = clamp((M.to - M.q) * (1 - exp(-dt * 3.4)), -dt * 1.5, dt * 1.5); M.q += sp; const q = M.q, i0 = floor(q); ensure(i0); ensure(i0 + 1); for (const i of [...live.keys()]) if (abs(i - q) > 1.9) drop(i);
-    const f = clamp(q - i0), A = L[clamp(i0, 1, M.last)], B = L[clamp(i0 + 1, 1, M.last)]; back(A, B, smooth(.35, .8, f), q);
+    T.value += dt; const t = T.value, q0 = M.q; move(dt); const q = M.q, dq = q - q0, i0 = floor(q), f = clamp(q - i0); if (i0 !== jump?.skip) ensure(i0); if (i0 + 1 !== jump?.skip && (f > .06 || calm > .4)) ensure(i0 + 1); for (const i of [...live.keys()]) if (abs(i - q) > 1.9) drop(i);
+    const A = L[clamp(i0, 1, M.last)], B = L[clamp(i0 + 1, 1, M.last)]; back(A, B, smooth(.35, .8, f), q);
     // 앞 단계가 다음 단계의 제자리로 줄어들도록 가운데를 옮긴다
     turn.slerpQuaternions(L[i0]?.rot ?? QI, L[i0 + 1]?.rot ?? L[i0]?.rot ?? QI, smooth(.15, .85, f)); const own = i => q4.copy(turn).multiply(q5.copy(L[i].rot ?? QI).invert());
     const at = O.set(0, 0, 0); if (L[i0]?.off) at.addScaledVector(t1.copy(L[i0].off).applyQuaternion(own(i0)), -grow(i0, q) * (1 - f)); if (L[i0 + 1]?.off) at.addScaledVector(t1.copy(L[i0 + 1].off).applyQuaternion(own(i0 + 1)), -smooth(.45, 1, f)); M.home = at;
-    for (const [i, st] of live) { const d = q - i, a = smooth(-.72, -.34, d) * (1 - smooth(.42, .8, d)); st.uA.value = i === M.last && d > 0 ? 1 : a; st.g.visible = a > .004; const s = grow(i, q); st.g.scale.setScalar(s); st.g.position.copy(at); st.g.quaternion.copy(own(i)); st.s = s; if (st.g.visible || d > -1) { st.tick(dt, t, a); st.fx?.flush(); } }
-    if (sp) { const u = [A.view, B.view]; u.forEach((v, k) => { if (!v || held > 0) return; const w = (k ? f : 1 - f) * (1 - exp(-abs(sp) * 5)); let e = v[0] - M.yaw; e -= Math.round(e / 6.2832) * 6.2832; M.yaw += e * w; M.pitch += (v[1] - M.pitch) * w; }); } held -= dt; M.yaw += dt * .035; const D = cam.aspect < 1 ? 11.5 : 9.5, cp = cos(M.pitch); cam.position.set(sin(M.yaw) * cp * D, sin(M.pitch) * D, cos(M.yaw) * cp * D); cam.lookAt(0, 0, 0);
+    // 다음 단계는 지금 단계 속의 어느 한 곳(hot)에서 자라난다
+    const hot = out ? null : live.get(i0)?.hot, w = smooth(0, .34, f), hs = hot ? grow(i0, q) : 0;
+    for (const [i, st] of live) { const d = q - i, a = smooth(-.72, -.34, d) * (1 - smooth(.42, .8, d)); st.uA.value = i === M.last && d > 0 ? 1 : a; st.g.visible = a > .004; const s = grow(i, q); st.g.scale.setScalar(s); st.g.position.copy(at); if (hot) st.g.position.addScaledVector(hot, i <= i0 ? -hs * w : hs * (1 - w)); st.g.quaternion.copy(own(i)); st.s = s; if (st.g.visible || d > -1) { st.tick(dt, t, a); st.fx?.flush(); } }
+    if (dq) { const u = [A.view, B.view]; u.forEach((v, k) => { if (!v || held > 0) return; const w = (k ? f : 1 - f) * (1 - exp(-abs(dq) * 5)); let e = v[0] - M.yaw; e -= Math.round(e / 6.2832) * 6.2832; M.yaw += e * w; M.pitch += (v[1] - M.pitch) * w; }); } held -= dt; M.yaw += dt * .035; const D = cam.aspect < 1 ? 11.5 : 9.5, cp = cos(M.pitch); cam.position.set(sin(M.yaw) * cp * D, sin(M.pitch) * D, cos(M.yaw) * cp * D); cam.lookAt(0, 0, 0);
+    // 빨려 드는 동안 시야가 넓어지고 몸이 비틀리며, 닿는 순간 흔들린다
+    cam.rotateZ(roll + shake * .035 * sin(t * 47)); cam.rotateX(shake * .012 * sin(t * 61)); cam.rotateY(shake * .012 * sin(t * 53)); const fov = 50 + 34 * smooth(.12, 1.3, abs(M.rush)); if (abs(fov - cam.fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   };
   M.px = h => { PX.value = h * .9; };
   return M;

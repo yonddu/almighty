@@ -9,13 +9,15 @@ export function makePost(renderer, scene, camera, samples) {
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples });
   const comp = new EffectComposer(renderer, rt), rp = new RenderPass(scene, camera), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .26, .55, 1);
   const fin = new ShaderPass(new THREE.ShaderMaterial({
-    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 }, uTunnel: { value: 0 }, uBang: { value: 0 }, uBT: { value: 0 }, uWhite: { value: 0 }, uFlash: { value: 0 }, uAsp: { value: 1 }, uExp: { value: 1 }, uFade: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uVeil: { value: new THREE.Vector4(0, 0, 0, 0) } },
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 }, uTunnel: { value: 0 }, uBang: { value: 0 }, uBT: { value: 0 }, uWhite: { value: 0 }, uFlash: { value: 0 }, uAsp: { value: 1 }, uExp: { value: 1 }, uFade: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uVeil: { value: new THREE.Vector4(0, 0, 0, 0) }, uRush: { value: 0 }, uRP: { value: 0 }, uRC: { value: new THREE.Color(1, 1, 1) }, uRing: { value: new THREE.Vector2(9, 0) } },
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: NOISE + /* glsl */`varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uBang,uBT,uTime,uWarp,uTunnel,uWhite,uFlash,uAsp,uExp,uFade;uniform vec3 uTint;uniform vec4 uVeil;
+    fragmentShader: NOISE + /* glsl */`varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uBang,uBT,uTime,uWarp,uTunnel,uWhite,uFlash,uAsp,uExp,uFade;uniform vec3 uTint,uRC;uniform vec4 uVeil;uniform float uRush,uRP;uniform vec2 uRing;
 vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.432951)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
 vec3 streaks(vec2 p,float k){vec3 c=vec3(0.);for(int l=0;l<3;l++){float fl=float(l),n=70.+50.*fl;float r=length(p),a=(atan(p.y,p.x)/6.2831853+.5)*n;float id=floor(a);float h=h21(vec2(id,fl+3.));
  float z=fract(h*17.+uTime*(1.1+h)*.9-.32*log(r+.02));float w=smoothstep(.5,.0,abs(fract(a)-.5)*(1.4+1.5*h));
  c+=mix(vec3(.5,.7,1.),vec3(1.,.9,.75),h)*w*smoothstep(.55,1.,z)*step(.35,h)*smoothstep(.04,.6,r);}return c*k;}
+// 단계 사이를 지날 때 곁을 스치는 빛. 들어가면 바깥으로, 나오면 가운데로 흐른다
+vec3 dash(vec2 p,float k){vec3 c=vec3(0.);float r=length(p);for(int l=0;l<3;l++){float fl=float(l),n=46.+38.*fl;float a=(atan(p.y,p.x)/6.2831853+.5)*n,id=floor(a),h=h21(vec2(id,fl+7.)),z=fract(h*17.+uRP*(.7+h)-.34*log(r+.02));float d=abs(fract(a)-.5)/n*6.2832*r,w=smoothstep(.0014+.0052*h*h,0.,d);c+=mix(uRC*1.5,vec3(.95),h*.4)*w*(uRush>0.?pow(z,2.2):pow(1.-z,2.2))*step(.36,h)*smoothstep(.1,.7,r);}return c*k;}
 // 두 구멍을 잇는 다리. 잘록한 목을 지나는 동안 공간의 결이 벽을 따라 흐르고, 끝에 건너편 빛이 맺힌다
 vec3 tunnel(vec2 p){p+=.05*vec2(sin(uTime*.7),cos(uTime*.53));float r=length(p)+1e-4,z=.42/r+.9*log(r+.03),f=uTime*2.3,a=atan(p.y,p.x)+.55*sin(z*.35-uTime*.5)+uTime*.16;vec3 q=vec3(cos(a)*1.5,sin(a)*1.5,z*.75+f*.75);
  float n=fbm(q*1.15,5),v=pow(1.-abs(vn(q*vec3(2.6,2.6,.6)+n*2.6)*2.-1.),8.),w=pow(1.-abs(vn(q*vec3(6.,6.,1.)+n*4.+9.)*2.-1.),15.);
@@ -29,9 +31,11 @@ vec3 bang(vec2 p,float t){float r=length(p)+1e-4,R=2.6*(1.-exp(-t*2.6)),tt=t*.35
  float k=mix(1.3,.3,1.-exp(-t*.62))+(n-.5)*mix(.9,1.3,smoothstep(.4,3.,t))+pow(f,5.)*.25*smoothstep(5.,1.5,t)+exp(-r*r*mix(14.,1.6,clamp(t*.35,0.,1.)))*.5*smoothstep(4.,0.,t);
  k=mix(k,(n-.38)*2.1,smoothstep(4.6,5.8,t)*.8)*(1.-smoothstep(5.8,8.3,t));vec3 c=plasma(k)*smoothstep(R,R-.4,r)+vec3(1.4,1.2,1.)*exp(-pow((r-R)*7.,2.))*3.*smoothstep(2.5,0.,t);
  vec2 d=p/r;c+=vec3(1.3,.9,.6)*pow(vn(vec3(d*11.,t*1.6)),3.)*exp(-t*.9)*2.4/(.35+r*2.)*smoothstep(0.,.3,r);return c;}
-void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.),c=vUv-.5;float r2=dot(c,c);vec3 col;
+void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.),c=vUv-.5;float r2=dot(c,c);vec3 col;vec2 off=vec2(0.);if(abs(uRing.y)>.004){float l=length(p)+1e-4,d=(l-uRing.x)*8.;off=-p/l/vec2(uAsp,1.)*d*exp(-d*d)*uRing.y*.075;}
  if(uWarp>.01){col=vec3(0.);for(int i=0;i<7;i++){float s=1.-uWarp*.16*float(i)/7.;col+=texture2D(tDiffuse,.5+c*s).rgb;}col/=7.;col+=streaks(p,uWarp*1.6)+vec3(.6,.8,1.)*exp(-dot(p,p)*26.)*uWarp*uWarp*1.6;}
- else{vec2 ca=c*r2*.011;col=vec3(texture2D(tDiffuse,vUv+ca).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-ca).b);}
+ else if(abs(uRush)>.012){float ru=abs(uRush),j=h21(gl_FragCoord.xy+fract(uTime)*37.),tw=0.;col=vec3(0.);for(int i=0;i<10;i++){float t=(float(i)+j)*.1,s=1.-uRush*t*(.16+r2*.62),w=1.-t*.6,an=uRush*t*.13;vec2 q=p*s;q=vec2(q.x*cos(an)-q.y*sin(an),q.x*sin(an)+q.y*cos(an))/vec2(uAsp,1.)+.5+off;vec2 ca=c*ru*.016;col+=vec3(texture2D(tDiffuse,q+ca).r,texture2D(tDiffuse,q).g,texture2D(tDiffuse,q-ca).b)*w;tw+=w;}col/=tw;float pr=length(p);col*=1.-min(ru,1.)*.62*smoothstep(.2,.78,pr);col+=dash(p,min(ru,1.)*1.5);if(uRush>0.)col+=uRC*(exp(-pr*pr*46.)*1.1+exp(-pr*pr*400.)*2.)*min(ru*ru,1.);}
+ else{vec2 ca=c*r2*.011;col=vec3(texture2D(tDiffuse,vUv+off+ca).r,texture2D(tDiffuse,vUv+off).g,texture2D(tDiffuse,vUv+off-ca).b);}
+ if(abs(uRing.y)>.004)col+=uRC*exp(-pow((length(p)-uRing.x)*13.,2.))*abs(uRing.y)*.3;
  if(uBang>.001)col=mix(col,bang(p,uBT),uBang);
  if(uTunnel>.001)col=mix(col,tunnel(p),uTunnel);
  if(uVeil.a>.001){float vk=fbm(vec3(p*2.2,uTime*.3),4);col=mix(col,uVeil.rgb*(1.9-r2*2.6)*(.45+1.1*vk),smoothstep(0.,1.,uVeil.a*1.9-(1.-vk)*.9));}
@@ -41,5 +45,7 @@ void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.),c=vUv-.5;float r2=dot(c,c);vec3 col;
  col+=(h21(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.022;
  gl_FragColor=vec4(mix(col,vec3(0.),uFade),1.);}` }));
   comp.addPass(rp); comp.addPass(bloom); comp.addPass(fin);
-  return { comp, rp, bloom, u: fin.material.uniforms, size(w, h, dpr) { comp.setPixelRatio(dpr); comp.setSize(w, h); fin.material.uniforms.uAsp.value = w / h; } };
+  // 단계 사이를 지나는 동안의 속도와 물결을 화면 효과로 옮긴다
+  const ride = m => { const u = fin.material.uniforms, l = m?.levels[Math.min(m.last, Math.max(1, Math.round(m.q + m.rush * .3)))]; u.uRush.value = m?.active ? m.rush : 0; u.uRP.value = m?.phase ?? 0; u.uRing.value.set(m?.ring ?? 9, m?.active ? m.ringA : 0); if (l) u.uRC.value.set(l.bok); };
+  return { comp, rp, bloom, ride, u: fin.material.uniforms, size(w, h, dpr) { comp.setPixelRatio(dpr); comp.setSize(w, h); fin.material.uniforms.uAsp.value = w / h; } };
 }

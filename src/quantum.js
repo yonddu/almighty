@@ -112,6 +112,7 @@ float w=t*1.8+(id-8.)*3.14,b=tanh(5.*sin(w)),a=t*2.6+id*2.,r=(.5+.22*sin(t*3.1+i
     st.act = () => { if (mode) return; mode = 1; hoyle = 5; const P = N.map((n, i) => i).filter(i => N[i].q), Q = N.map((n, i) => i).filter(i => !N[i].q); for (const L of [P, Q]) { L.sort((a, b) => Math.atan2(N[a].p.y, N[a].p.x) - Math.atan2(N[b].p.y, N[b].p.x)); L.forEach((i, k) => grp[i] = min(2, floor(k / 2))); } fx.pop(V(), 80, [1.4, 1, .4], 4, 1, .16); M.on?.('hoyle'); };
     return (dt, t) => {
       if (mode && (hoyle -= dt) < 0) { mode = 0; for (let i = 0; i < 90; i++) fx.emit(V(), t1.randomDirection().multiplyScalar(6), [.9, 1.3, 2], .8, .16); M.on?.('gamma'); } spin += dt * .7; G.forEach((c, i) => c.set(cos(spin + i * 2.094) * 1.95, sin(spin + i * 2.094) * 1.95, sin(spin * .7 + i * 2) * .3));
+      if (!M.busy) { let e = 9; for (const n of N) if (n.q) { const d = n.p.length() - .25 * t1.copy(M.cam.position).normalize().dot(n.p); if (d < e) { e = d; st.hot = n.p; } } }
       let b = 0; for (let i = 0; i < 12; i++) { const a = N[i]; a.v.add(t1.set(rnd(), rnd(), rnd()).multiplyScalar(dt * 26)); if (mode) a.v.addScaledVector(t1.copy(G[grp[i]]).sub(a.p), dt * 34); else a.v.addScaledVector(a.p, -dt * 7);
         for (let k = 0; k < i; k++) { const o = N[k]; t1.copy(o.p).sub(a.p); const r = t1.length() + 1e-4, d0 = 1.36; t1.multiplyScalar(1 / r); const f = r < d0 ? (r - d0) * 190 : r < 2.3 ? (r - d0) * (2.3 - r) * 26 * (mode && grp[i] !== grp[k] ? 0 : 1) : 0; a.v.addScaledVector(t1, f * dt); o.v.addScaledVector(t1, -f * dt); if (r < 1.75 && b < 30) beam.set(b++, a.p, o.p, .5, .5, .5, 1); } }
       for (; b < 30; b++) beam.set(b, t1, t1, 0, 0, 0, 0); beam.flush(); N.forEach((a, i) => { a.v.multiplyScalar(exp(-dt * 3.2)); const l = a.v.length(); if (l > 5) a.v.multiplyScalar(5 / l); a.p.addScaledVector(a.v, dt); a.c.lerp(a.q ? CP : CN, 1 - exp(-dt * 7)); shell.setColorAt(i, a.c); a.q0.premultiply(q1.setFromAxisAngle(a.ax, dt * 1.6)); put(shell, i, a.p, 1 + .025 * sin(t * 6 + a.ph), a.q0); }); shell.instanceMatrix.needsUpdate = shell.instanceColor.needsUpdate = true;
@@ -168,11 +169,11 @@ vec3 tint(int k,vec3 p,float nv){if(k==1)return vec3(2.4,2.,1.3)*(1.+uB*.4);retu
   }
 
   return [
-    { ko: '분자', view: [.35, .12], e: -8.76, sub: '유전자의 한 칸입니다. 전자가 원자 사이를 오가며 둘을 붙잡고, 물 분자들이 손을 바꿔 잡습니다', act: '데우기', make: molecule, bg: ['#1c4a66', '#0e2a48', '#04081a'], ray: 0, bok: '#80b8e8' },
-    { ko: '원자', view: [1.55, .2], e: -9.34, sub: '탄소 하나. 전자는 도는 공이 아니라 확률의 구름이고, 반짝임은 전자를 만난 자리입니다', act: '빛알 쏘기', make: atom, bg: ['#1c2a5a', '#0c1438', '#030412'], ray: 0, bok: '#6a8ae8' },
-    { ko: '원자핵', view: [1.8, .15], e: -13.9, sub: '양성자 여섯과 중성자 여섯이 파이온을 주고받으며 서로 바뀝니다', act: '들뜨게 하기', make: nucleus, bg: ['#4a2410', '#2a1420', '#0a0408'], ray: 0, bok: '#ffb070' },
-    { ko: '양성자', view: [2, .1], e: -14.6, sub: '쿼크 셋이 글루온의 끈에 묶여 색을 주고받습니다', act: '쿼크 당기기', make: proton, bg: ['#3a1450', '#1c0c38', '#060210'], ray: 0, bok: '#c090ff' },
-    { ko: '쿼크', view: [2.2, .1], e: -20, sub: '아무리 다가가도 점입니다. 크기가 있다 해도 10<sup>-20</sup>미터보다 작습니다', act: '두드려 보기', make: point, bg: ['#241440', '#0c0a24', '#020208'], ray: 0, bok: '#b0a0ff' },
-    { ko: '시공간의 거품', view: [2.4, .1], e: -34.6, sub: '이론이 그리는 상상입니다. 여기서는 공간 자체가 끓어오릅니다', act: '우주 틔우기', make: foam, bg: ['#241440', '#100c2a', '#040210'], ray: 0, bok: '#d0b0ff' },
+    { ko: '분자', view: [.35, .12], e: -8.76, sub: '유전자의 한 칸입니다. 전자가 원자 사이를 오가며 둘을 붙잡고, 물 분자들이 손을 바꿔 잡습니다', act: '데우기', law: ['hbond'], make: molecule, bg: ['#1c4a66', '#0e2a48', '#04081a'], ray: 0, bok: '#80b8e8' },
+    { ko: '원자', view: [1.55, .2], e: -9.34, sub: '탄소 하나. 전자는 도는 공이 아니라 확률의 구름이고, 반짝임은 전자를 만난 자리입니다', act: '빛알 쏘기', law: ['cloud', 'heisen'], make: atom, bg: ['#1c2a5a', '#0c1438', '#030412'], ray: 0, bok: '#6a8ae8' },
+    { ko: '원자핵', view: [1.8, .15], e: -13.9, sub: '양성자 여섯과 중성자 여섯이 파이온을 주고받으며 서로 바뀝니다', act: '들뜨게 하기', law: ['strong'], make: nucleus, bg: ['#4a2410', '#2a1420', '#0a0408'], ray: 0, bok: '#ffb070' },
+    { ko: '양성자', view: [2, .1], e: -14.6, sub: '쿼크 셋이 글루온의 끈에 묶여 색을 주고받습니다', act: '쿼크 당기기', law: ['mass'], make: proton, bg: ['#3a1450', '#1c0c38', '#060210'], ray: 0, bok: '#c090ff' },
+    { ko: '쿼크', view: [2.2, .1], e: -20, sub: '아무리 다가가도 점입니다. 크기가 있다 해도 10<sup>-20</sup>미터보다 작습니다', act: '두드려 보기', law: ['vacuum'], make: point, bg: ['#241440', '#0c0a24', '#020208'], ray: 0, bok: '#b0a0ff' },
+    { ko: '시공간의 거품', view: [2.4, .1], e: -34.8, sub: '이론이 그리는 상상입니다. 여기서는 공간 자체가 끓어오릅니다', act: '우주 틔우기', law: ['planck'], make: foam, bg: ['#241440', '#100c2a', '#040210'], ray: 0, bok: '#d0b0ff' },
   ];
 };

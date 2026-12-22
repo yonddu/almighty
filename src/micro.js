@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { NOISE } from './gfx/glsl.js';
 import { makeStages, V, C, rnd, clamp, smooth } from './stages.js';
 import { quantum } from './quantum.js';
+import { meadow, pal } from './meadow.js';
+import { organelle } from './organelle.js';
+import { field } from './field.js';
 const { sin, cos, PI, max, min, abs, hypot, random, exp, floor } = Math;
 const Z1 = V(0, 0, 1), O = V(), t1 = V(), t2 = V(), t3 = V(), q4 = new THREE.Quaternion();
 
@@ -89,6 +92,7 @@ export function makeMicro({ low } = {}) {
       Mi.forEach((m, i) => { m.h.add(t1.set(rnd(), rnd(), rnd()).multiplyScalar(dt * .8)).normalize(); m.p.addScaledVector(m.h, dt * .09 * hot); const l = m.p.length(); if (l < 2.35) m.p.setLength(2.35); if (l > 5.2) m.h.addScaledVector(m.p, -.02).normalize(); for (const o of Mi) if (o !== m) { const d = m.p.distanceTo(o.p); if (d < .8) m.p.addScaledVector(t1.copy(m.p).sub(o.p), dt * .5); } put(mito, i, m.p, m.s, aim(q4, m.h)); }); mito.instanceMatrix.needsUpdate = true;
       mo.forEach((m, i) => { m.u += m.d * m.v * hot * dt; const c = tubes[m.c]; if (m.u > 1 || m.u < .03) { c.getPoint(clamp(m.u), a); fx.pop(a, 14, [.4, 1.1, .8], .5, .8, .1); m.c = floor(random() * nT); m.d = random() < .66 ? 1 : -1; m.u = m.d > 0 ? .04 : .98; } c.getPoint(clamp(m.u), a); c.getTangent(clamp(m.u), t2); n.copy(m.off).addScaledVector(t2, -m.off.dot(t2)).normalize(); b.copy(a).addScaledVector(n, m.s + .17 + .012 * sin(t * 9 * hot + m.ph)); put(ves, i, b, m.s); const w = t * 5 * hot + m.ph;
         for (let k = 0; k < 2; k++) { const s = w + k * PI, f = clamp(m.u + sin(s) * .011); c.getPoint(f, t1); t1.addScaledVector(n, .03 + max(0, cos(s)) * .05); put(foot, i * 2 + k, t1); a.copy(b).addScaledVector(n, -m.s); leg.set(i * 3 + k, t1, a, 1, 1, 1, .8); } leg.set(i * 3 + 2, a, b, .8, .8, .8, 1.2); if (random() < dt * 1.3 * hot) { const s = Mi[floor(random() * nM)].p; if (s.distanceTo(b) < 3.4) fx.emit(s, t1.copy(b).sub(s), [1.5, 1, .25], 1.3, .11); } }); ves.instanceMatrix.needsUpdate = foot.instanceMatrix.needsUpdate = true; leg.flush();
+      if (!M.busy) { let b = 9; for (const m of Mi) { t1.copy(m.p).normalize(); const d = t1.distanceTo(t2.copy(M.cam.position).normalize()) + .12 * m.p.length(); if (d < b) { b = d; st.hot = m.p; } } }
       Ly.forEach((l, i) => { if (!l.t || l.t.k < 1) { let d = 9; l.t = null; for (const x of De) { const e = x.k >= 1 ? x.p.distanceTo(l.p) : 9; if (e < d) { d = e; l.t = x; } } } if (l.t) { t1.copy(l.t.p).sub(l.p); const d = t1.length(); l.p.addScaledVector(t1, dt * .45 * hot / max(d, .3)); if (d < .2) { l.t.k = 0; l.k = 1.35; fx.pop(l.p, 18, [.7, 1.1, .2], .5, .9, .1); l.t.p.randomDirection().multiplyScalar(2.6 + random() * 2); l.t = null; } } l.k += (1 - l.k) * dt * 2; if (l.p.length() < 2.3) l.p.setLength(2.3); put(lys, i, l.p, l.k); }); lys.instanceMatrix.needsUpdate = true;
       De.forEach((d, i) => { d.k = min(1, d.k + dt * .3); d.p.x += rnd(dt * .2); d.p.y += rnd(dt * .2); put(deb, i, d.p, d.k, q4.setFromAxisAngle(Z1, t + i)); }); deb.instanceMatrix.needsUpdate = true;
     };
@@ -119,8 +123,8 @@ vec3 helix(float z,float s,float r,out float open){open=exp(-pow((z-uP)/1.5,2.))
     mesh(st, K.tube(path, .1, 900, 6), mat(st, { c0: '#7a4a1c', c1: '#e0a060', rim: '#ffd0a0', pat: 5, fd: .055 })); const cr = inst(st, new THREE.IcosahedronGeometry(.5, 3), mat(st, { c0: '#3a2a6a', c1: '#9a80e0', rim: '#d0c0ff', pat: 3, wob: [.24, 3, .4], fd: .055 }), cores.length); cores.forEach((p, i) => put(cr, i, p));
     const hx = (z, s, r, t, o) => { const a = z * 3.05 + (s > 0 ? 0 : 2.35); return o.set(cos(a) * r + sin(z * .33 + t * .45) * .32, sin(a) * r + cos(z * .27 + t * .38) * .32, z); };
     let sp = 1; st.act = () => { sp = 4; fx.pop(t1.set(0, 0, uP.value).applyEuler(axis.rotation), 60, [.5, 1.3, .5], 3, 1.6, .16); }; let run = 0;
-    return (dt, t) => {
-      sp += (1 - sp) * dt * .3; uP.value += dt * .62 * sp; run += dt * .62 * sp; if (uP.value > 13) { uP.value = -13; run = 0; } uO.value = smooth(-13, -10, uP.value) * (1 - smooth(10, 13, uP.value)); const z = uP.value; hx(z, 1, .1, t, pol.position); pol.position.z = z; pol.rotation.z = z * .35; pol.visible = pol2.visible = uO.value > .02; pol.scale.setScalar(max(uO.value, .01));
+    st.hot = V(); return (dt, t) => {
+      st.hot.set(sin(t * .45) * .32, cos(t * .38) * .32, 0).applyEuler(axis.rotation); sp += (1 - sp) * dt * .3; uP.value += dt * .62 * sp; run += dt * .62 * sp; if (uP.value > 13) { uP.value = -13; run = 0; } uO.value = smooth(-13, -10, uP.value) * (1 - smooth(10, 13, uP.value)); const z = uP.value; hx(z, 1, .1, t, pol.position); pol.position.z = z; pol.rotation.z = z * .35; pol.visible = pol2.visible = uO.value > .02; pol.scale.setScalar(max(uO.value, .01));
       // 갓 뽑혀 나온 RNA 가 말리며 풀려 나간다
       const m = min(nR, floor(run / .16)), dx = cos(.35 * z + 2.6), dy = sin(.35 * z + 2.6); for (let i = 0; i < nR; i++) { const w = min(1, i / 9), a = i * .42 - t * .9, r = .35 + i * .085, c = cos(a) * .5 * w; t1.set(pol.position.x + dx * r - dy * c, pol.position.y + dy * r + dx * c, z + sin(a) * .5 * w - i * .012 + sin(t * .7 + i * .12) * .25 * w); put(rna, i, t1, i < m ? uO.value : 0); if (i) rl.set(i, t1, t2.copy(st.last), 1, 1, 1, i < m ? 1 : 0); (st.last ??= V()).copy(t1); } rna.instanceMatrix.needsUpdate = true; rl.flush();
       Nt.forEach((n, i) => { n.v.x += rnd(dt * 3); n.v.y += rnd(dt * 3); n.v.z += rnd(dt * 3); n.v.multiplyScalar(1 - dt * .9); t1.copy(pol.position).sub(n.p); const d = t1.length(); if (d < 3.4 && i % 3 === 0 && uO.value > .5) n.v.addScaledVector(t1, dt * 2.6 / max(d, .4)); n.p.addScaledVector(n.v, dt); if (d < .5) { fx.pop(t2.copy(n.p).applyEuler(axis.rotation), 5, [1, .8, .4], .5, .6, .1); n.p.set(rnd(5), rnd(5), z + rnd(6)); n.k = 0; n.v.set(0, 0, 0); } if (abs(n.p.x) > 6 || abs(n.p.y) > 6) n.v.addScaledVector(n.p, -dt * .3); if (hypot(n.p.x, n.p.y) < 1.1 && d > 1.5) n.v.addScaledVector(t2.set(n.p.x, n.p.y, 0), dt * 3); n.k = min(1, n.k + dt); put(ntp, i, n.p, n.k); }); ntp.instanceMatrix.needsUpdate = true;
@@ -129,12 +133,28 @@ vec3 helix(float z,float s,float r,out float open){open=exp(-pow((z-uP)/1.5,2.))
   }
 
   // --- 단계 ---
+  const { grass, dewdrop } = meadow(K, M), { power, skin, ribosome } = organelle(K, M), { bond, hollow, gluon, higgs, string } = field(K, M), [molecule, atom, nucleus, proton, quark, foam] = quantum(K, M);
   const L = [
-    { ko: '생태계', e: 2, sub: '살아 있는 것들이 서로 부르고 쫓고 달아납니다. 이제 저 물 한 방울 속으로 들어갑니다', act: '' },
+    { ko: '생태계', e: 2, sub: '살아 있는 것들이 서로 부르고 쫓고 달아납니다. 이제 그 사이로 내려갑니다', act: '' },
+    { get ko() { return pal(M).ko[0]; }, view: [.35, .3], e: -.35, get sub() { return pal(M).sub[0]; }, get act() { return pal(M).act; }, make: grass, get bg() { return pal(M).bg[0]; }, ray: .9, get bok() { return pal(M).bok; } },
+    { get ko() { return pal(M).ko[1]; }, view: [.35, .24], e: -1.95, get sub() { return pal(M).sub[1]; }, act: '톡 건드리기', law: ['surface'], make: dewdrop, get bg() { return pal(M).bg[1]; }, ray: .5, get bok() { return pal(M).bok; } },
     { ko: '물방울 속', view: [.4, .12], e: -3.1, sub: '짚신벌레가 초록 조류를 쫓고, 아메바가 헛발을 뻗어 먹이를 감쌉니다', act: '빛 비추기', make: plankton, bg: ['#0e5a5c', '#0a4a58', '#021018'], ray: 1, bok: '#8ad8c0' },
     { ko: '세포 속', view: [.5, .14], e: -4.8, sub: '운동단백질이 짐을 끌고 걷고, 미토콘드리아가 그 품삯인 ATP를 만듭니다', act: 'ATP 주기', make: cell, bg: ['#3a2a5a', '#123048', '#0a0a20'], ray: .15, bok: '#90b0e0' },
+    { ko: '미토콘드리아 속', view: [.3, .12], e: -6.3, sub: '막 안에 갇힌 양성자가 새어 나오며 물레방아를 돌립니다. 한 바퀴에 ATP 셋이 만들어집니다', act: '양성자 붓기', law: ['osmosis'], make: power, bg: ['#7a3410', '#401608', '#100402'], ray: 0, bok: '#ffb070' },
+    { ko: '세포막', view: [.5, .3], e: -7, sub: '지질 두 겹이 물결칩니다. 통로가 열려 이온이 쏟아지고, 소포가 막에 녹아들며 속을 내보냅니다', act: '신호 보내기', law: ['bilayer'], make: skin, bg: ['#1c5a7a', '#1c2450', '#0a0618'], ray: 0, bok: '#80c0f0' },
+    { ko: '리보솜', view: [.25, .1], e: -7.3, sub: 'RNA를 세 글자씩 읽어 아미노산을 잇습니다. 이어진 사슬은 스스로 접혀 단백질이 됩니다', act: '한 글자 바꾸기', law: ['fold'], make: ribosome, bg: ['#1c3a6a', '#1c1c48', '#080618'], ray: 0, bok: '#90b0f0' },
     { ko: '유전자', view: [.3, .1], e: -7.7, sub: '효소가 이중나선을 벌려 읽으며 RNA를 뽑아냅니다', act: '서두르기', make: gene, bg: ['#4a2a4a', '#2a1c48', '#0a0618'], ray: 0, bok: '#c0a0e8' },
-    ...quantum(K, M),
+    molecule,
+    { ko: '화학 결합', view: [.75, .14], e: -9.1, sub: '원자들이 전자를 나눠 가져 서로를 붙잡습니다. 수소가 질소에서 산소로 건너뛰면 이중 결합도 따라 옮겨 갑니다', act: '수소 건네기', law: ['bond'], make: bond, bg: ['#16305a', '#0c1c44', '#030514'], ray: 0, bok: '#80a8ff' },
+    atom,
+    { ko: '원자 속 빈 공간', view: [1.7, .12], e: -12, sub: '원자가 축구장이라면 원자핵은 한가운데 놓인 콩알입니다. 빈 곳에서도 입자 짝이 태어났다 사라집니다', act: '감마선 쏘기', law: ['empty'], make: hollow, bg: ['#141c44', '#080c26', '#010208'], ray: 0, bok: '#5a70c8' },
+    nucleus,
+    proton,
+    { ko: '글루온의 바다', view: [2.1, .1], e: -15.8, sub: '양성자를 더 깊이 들여다보면 쿼크 셋이 아니라, 들끓는 글루온과 쿼크 짝들이 보입니다', act: '더 세게 들여다보기', law: ['sea'], make: gluon, bg: ['#2c1048', '#140828', '#040108'], ray: 0, bok: '#c080ff' },
+    { ko: '힉스장', view: [2.15, .12], e: -18, sub: '온 우주에 깔린 장을 헤치고 나아가는 만큼 입자는 무거워집니다. 빛은 그냥 지나갑니다', act: '힉스장 끄기', law: ['higgs'], make: higgs, bg: ['#33200c', '#170d08', '#050302'], ray: 0, bok: '#ffc870' },
+    quark,
+    { ko: '끈', view: [2.3, .1], e: -34, sub: '아직 아무도 확인하지 못한 상상입니다. 모든 입자가 한 가닥 끈의 서로 다른 떨림이라고 합니다', act: '퉁기기', law: ['string'], make: string, bg: ['#1c1c5a', '#120a34', '#040212'], ray: 0, bok: '#b0a0ff' },
+    foam,
   ];
   const cb = C('#000');
   return M.use(L, (A, B, mix, q) => {

@@ -219,6 +219,7 @@ void main(){vec2 x=mod(o.xy-uP.xz+22.,44.)-22.+uP.xz;float dd=length(x-uP.xz);fl
   function descend(wl, deep) {
     const P = V(0, deep ? H(0, 0) + (env.mode === 'fly' ? 32 : 9) : H(0, 0), 0); const S = P.clone();
     const p = env.water && lake(wl); if (p) { P.set(p[0], wl, p[1]); let k = 1; while (k > .04 && H(p[0] * k, p[1] * k) < wl + .35) k -= .015; S.set(p[0] * k, 0, p[1] * k); }
+    if (env.grass && !deep) { S.multiplyScalar(.9); P.set(S.x, H(S.x, S.z) + .3, S.z); }
     for (const c of flock) for (let i = 0; i < 40; i++) { const a = random() * 6.28, r = c.r * (1.5 + random() * (5 + i * .4)), x = S.x + cos(a) * r, z = S.z + sin(a) * r; if (env.water && H(x, z) < wl + .15) continue; c.p.x = x; c.p.z = z; c.p.y = env.mode === 'walk' ? H(x, z) : c.hug ? H(x, z) + c.hug : P.y + (deep ? rnd2(5) : 5 + random() * 6); c.h = c.th = Math.atan2(P.x - x, P.z - z) + rnd2(.8); break; }
     L.fly = { p: P, k: 0, yaw: Math.atan2(-sunD.x, -sunD.z) + .5, tilt: 0, fog: env.fog }; if (grassU) grassU.uP.value.copy(S);
   }

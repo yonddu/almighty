@@ -86,8 +86,9 @@ p{margin:0}
 #m-size{color:var(--ice);font-size:15px}
 sup{font-size:.72em;line-height:0}
 #m-exit{position:fixed;right:14px;top:calc(14px + var(--st));min-height:46px;padding:0 18px;border-radius:23px;background:var(--slab)}
-#m-rail{position:fixed;right:6px;top:calc(72px + var(--st));display:grid}
-#m-rail button{min-height:34px;padding:0 12px 0 20px;text-align:end;font-size:14px;color:var(--dim);text-shadow:0 0 6px #000,0 0 2px #000;position:relative}
+#m-rail{position:fixed;right:6px;top:calc(176px + var(--st));--h:min(306px,100dvh - 400px);height:var(--h);padding-block:calc(var(--h)/2 - 17px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;display:grid;align-content:start;mask-image:linear-gradient(transparent,#000 34%,#000 66%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 34%,#000 66%,transparent)}
+#m-rail::-webkit-scrollbar{display:none}
+#m-rail button{height:34px;padding:0 12px 0 20px;text-align:end;font-size:14px;color:var(--dim);text-shadow:0 0 6px #000,0 0 2px #000;position:relative}
 #m-rail button::after{content:'';position:absolute;right:2px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:currentColor}
 #m-rail [aria-current=true]{color:var(--fire);font:700 17px Batang,serif}
 #m-rail [aria-current=true]::after{box-shadow:0 0 0 4px rgba(255,182,72,.3)}
