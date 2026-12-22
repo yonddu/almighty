@@ -41,7 +41,7 @@ export function makeUniverse(seed) {
   // 생물 하나를 새로 빚어 표에 올린다
   let sid = 0; const wild = (form, p, land) => {
     const id = `u${seed}-${sid++}`, h = R(), [n, home] = FORM[form], own = ENV[home], W = ENV[land], base = !W ? own : W.mode === 'walk' && own.mode !== 'walk' ? { ...W, mode: 'fly', land: 1, alt: own.land ? own.alt : 12, hill: W.hill + 8 } : W, sw = base.mode === 'swim', cloudy = base.mode === 'fly' && !base.land, hA = p.hA, l = v => rr(v * .85, v * 1.15);
-    SKIN[id] = [form, { a: hsl(h, .5, .22), b: hsl(h + rr(.04, .14), .7, .62), g: hsl(h + rr(-.04, .07), .95, .55), c: hsl(h + .1, .6, .5), f: hsl(h + .05, .45, .3), s: hsl(h + .2, .8, .8), w: hsl(h + .3, .7, .85), h: hsl(h + .15, .5, .85), metal: rr(0, .6) }];
+    SKIN[id] = [form, { a: hsl(h, .5, .22), b: hsl(h + rr(0, .05), .7, .6), g: hsl(h + rr(-.03, .03), .95, .5), c: hsl(h + .1, .6, .5), f: hsl(h + .05, .45, .3), s: hsl(h + .2, .8, .8), w: hsl(h + .3, .7, .85), h: hsl(h + .15, .5, .85), metal: rr(0, .6) }];
     ENV[id] = { ...base, zen: sw ? hsl(hA, .7, l(.6)) : hsl(hA, .55, l(type === 'red' ? .16 : .3)), hor: sw ? hsl(hA + .04, .75, l(.18)) : hsl(hA + rr(.05, .45), .65, l(.68)), sun: S.sh, gr: cloudy ? [hsl(p.hG, .5, .34), hsl(p.hG + .03, .55, .58), hsl(p.hG + .06, .6, .84)] : [hsl(p.hG, .34, .13), hsl(p.hG + .02, .36, .27), hsl(p.hG + .06, .26, .42)], fc: hsl(p.hV + .08, .65, .45), ...(base.grass ? { grass: hsl(p.hV, .55, .4) } : {}), bigSun: Math.max(1, S.sr / 2), stars: Math.max(base.stars ?? 0, R() < .4 ? .5 : 0), ring: p.ring && base.mode !== 'swim' ? 1 : base.ring, twin: type === 'binary' ? '#ff6a4a' : null };
     CREATURES[id] = `${HUE[Math.floor(((h + .05) % 1) * 12)]} ${pick(MOOD)} ${n}`; ACT[id] = ACT[form]; return id;
   };
