@@ -12,7 +12,7 @@
 <canvas id="view" aria-label="태양계"></canvas>
 <div id="labels" aria-hidden="true"></div>
 
-<header id="clock"><strong id="year"></strong><span id="era"></span><p id="sub"></p></header>
+<header id="clock"><button class="ask" title="설명 켜고 끄기"><strong id="year"></strong><span id="era"></span></button><p id="sub"></p></header>
 <nav id="side">
   <button id="b-music" aria-pressed="true"><i data-i="sound"></i><span>음악</span></button>
   <button id="b-codex"><i data-i="book"></i><span>법칙</span></button>
@@ -21,7 +21,6 @@
   <button id="b-reset"><i data-i="reset"></i><span>되돌리기</span></button>
 </nav>
 
-<div id="law" role="status"><b></b><p></p></div>
 <div id="toast" role="status"></div>
 
 <footer id="dock">
@@ -50,7 +49,7 @@
 <section id="micro" hidden>
   <div id="m-tags" aria-hidden="true"></div>
   <div id="m-mark" aria-hidden="true"><i></i><p><b></b><span></span></p></div>
-  <header><strong id="m-name"></strong><p id="m-size"></p><button id="m-from"><canvas width="184" height="184"></canvas><span></span></button></header>
+  <header><button class="ask" title="설명 켜고 끄기"><strong id="m-name"></strong></button><p id="m-size"></p><button id="m-from"><canvas width="184" height="184"></canvas><span></span></button></header>
   <button id="m-exit">거인으로 돌아가기</button>
   <nav id="m-rail" aria-label="크기 단계"></nav>
   <footer><p id="m-hint">고리가 짚은 자리로 들어갑니다. 고리를 누르거나 두 손가락으로 벌리세요. 오므리면 왔던 길로 나옵니다.</p><p id="m-sub"></p><div><button id="m-out">더 크게</button><button id="m-act"></button><button id="m-in">더 작게</button></div></footer>
