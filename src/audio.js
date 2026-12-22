@@ -1,7 +1,7 @@
 // 모든 소리는 파일 없이 WebAudio 로 그 자리에서 만든다.
 export function makeAudio() {
-  let ac, master, music, slide, wind, verb, noise, drone, chord = 0, next = 0, ready = false;
-  const A = { music: true, glide: 0, depth: 0, ctx: () => ac, muffle: () => { } };
+  let ac, master, music, slide, wind, verb, noise, drone, land, chord = 0, next = 0, ready = false;
+  const A = { music: true, here: null, glide: 0, depth: 0, ctx: () => ac, muffle: () => { } };
   const CH = [[55, 82.4, 110, 164.8, 220, 246.9], [43.65, 87.3, 130.8, 174.6, 220, 329.6], [49, 73.4, 98, 146.8, 196, 293.7], [41.2, 82.4, 123.5, 164.8, 196, 246.9]];
   const g = (v, to) => { const n = ac.createGain(); n.gain.value = v; n.connect(to); return n; };
   A.build = (ctx, dest) => {
@@ -13,6 +13,11 @@ export function makeAudio() {
     drone = CH[0].map((f, i) => [-1, 1].map(s => { const o = ac.createOscillator(), fl = ac.createBiquadFilter(), a = g(0, music); o.type = i < 2 ? 'sine' : 'sawtooth'; o.frequency.value = f; o.detune.value = s * (4 + i); fl.type = 'lowpass'; fl.frequency.value = 260 + i * 90; const l = ac.createOscillator(), lg = g(90, fl.frequency); l.frequency.value = .03 + i * .017; l.connect(lg); l.start(); o.connect(fl).connect(a); o.start(); a.gain.value = i < 2 ? .16 : .05; return o; }));
     // 크기를 오르내리는 동안 흐르는 바람. 빠를수록 크고, 작은 곳일수록 높다
     { const n = ac.createBufferSource(); slide = ac.createBiquadFilter(); slide.type = 'bandpass'; slide.Q.value = 1.1; slide.frequency.value = 300; wind = g(0, master); wind.connect(verb); n.buffer = noise; n.loop = true; n.connect(slide).connect(wind); n.start(); }
+    // 땅에 섰을 때: 부는 바람, 밤벌레, 물속의 울림
+    { const src = (f0, q, type) => { const n = ac.createBufferSource(), f = ac.createBiquadFilter(), a = g(0, master); n.buffer = noise; n.loop = true; f.type = type; f.Q.value = q; f.frequency.value = f0; n.connect(f).connect(a); n.start(); return [a, f]; }, lfo = (hz, d, to) => { const o = ac.createOscillator(), a = g(d, to); o.frequency.value = hz; o.connect(a); o.start(); };
+      const [air, af] = src(330, .7, 'bandpass'), [sea, sf] = src(170, .4, 'lowpass'), bug = g(0, master); lfo(.11, 150, af.frequency); lfo(.043, 90, af.frequency); lfo(.07, 60, sf.frequency);
+      for (const [f, trill, gate, v] of [[4320, 31, .83, .5], [4780, 27, 1.13, .34], [3650, 44, .37, .3]]) { const o = ac.createOscillator(), a = g(.5, bug), b = g(.1, a); o.frequency.value = f; o.connect(b); o.start(); lfo(trill, .5, a.gain); lfo(gate, v, b.gain); }
+      land = { wind: [air, .16], sea: [sea, .3], bug: [bug, .02] }; }
     ready = true;
   };
   A.start = () => { if (ready) { ac.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(); A.build(c, c.destination); };
@@ -20,6 +25,7 @@ export function makeAudio() {
     if (!ready) return; const t = ac.currentTime;
     music.gain.setTargetAtTime(A.music ? .34 : 0, t, .4);
     wind.gain.setTargetAtTime(A.music ? Math.min(.2, A.glide * .42) : 0, t, .16); slide.frequency.setTargetAtTime(220 + 900 * A.depth + 1500 * Math.min(1, A.glide), t, .2);
+    const E = A.music && A.here; for (const k in land) land[k][0].gain.setTargetAtTime(E ? land[k][1] * (E[k] ?? 0) : 0, t, .7); if (E?.fire > .04 && Math.random() < .16) nz(1800 + Math.random() * 4200, 700, t, .02 + Math.random() * .05, .1 * E.fire * (.3 + Math.random()), 1.6, 'bandpass');
     if (t > next) { next = t + 11; chord = (chord + 1) % 4; drone.forEach((p, i) => p.forEach(o => o.frequency.setTargetAtTime(CH[chord][i], t, 2.2))); if (A.music) for (let i = 0; i < 3; i++) bell(CH[chord][3 + (Math.random() * 3 | 0)] * 2, t + 1.5 + i * 2.4 + Math.random(), .05); }
   };
   const osc = (type, f0, f1, t, d, vol, to = master) => { const o = ac.createOscillator(), a = g(0, to); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + d); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vol, t + Math.min(.04, d * .2)); a.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(a); o.start(t); o.stop(t + d + .1); return a; };

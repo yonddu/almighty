@@ -306,7 +306,7 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
       else { const k = 1 - s.t; s.g.position.copy(b.pos).addScaledVector(s.off, k * k * .3 + k * .7); s.g.scale.setScalar(s.r); s.g.rotation.y += dt; fx.burst(s.g.position, { n: 8, speed: 1, life: 1.2, size: s.r * .22, col: [1.4, .6, .2], r: s.r * .6, base: b.vel }); shade(s.g, s.g.position, s.r); } }
     for (const b of W.bodies) {
       settle(b); look(b, dt); b.spin += dt * b.d.spin * (b.clock ?? 1) * 1.3 * (b.spinK ?? 1) * (1 - (b.still ?? 0)); b.still = Math.max(0, (b.still ?? 0) - dt * .6); b.scale = lerp(b.scale, b.r, 1 - Math.exp(-dt * 2.4));
-      const g = b.g; g.position.copy(b.pos); b.ball.rotation.y = b.spin; const sc = b.scale * W.vis; g.scale.setScalar(Math.max(sc, 1e-4)); b.tr.material.uniforms.uA.value = .5 * W.vis * (1 - W.crunch);
+      const g = b.g; g.position.copy(b.pos); b.ball.rotation.y = -b.spin; const sc = b.scale * W.vis; g.scale.setScalar(Math.max(sc, 1e-4)); b.tr.material.uniforms.uA.value = .5 * W.vis * (1 - W.crunch);
       if (b.stretch > .02 && b.toHole) { const a = Math.atan2(b.toHole.pos.z - b.pos.z, b.toHole.pos.x - b.pos.x); g.rotation.set(0, -a, 0); g.scale.set(b.scale * (1 + b.stretch * 2.2), b.scale * (1 - b.stretch * .55), b.scale * (1 - b.stretch * .55)); } else g.rotation.set(0, 0, b.d.tilt ?? .3);
       { const q = pair.at(b.pos) * .3; if (q) { g.scale.x *= 1 + q; g.scale.z *= 1 - q; } }
       g.updateMatrixWorld(true); shade(b.ball, b.pos, b.scale); b.u.uRingN.value.set(0, 1, 0).applyEuler(g.rotation);

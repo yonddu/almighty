@@ -85,10 +85,11 @@ p{margin:0}
 #life header{position:fixed;left:18px;top:calc(14px + var(--st));text-shadow:0 1px 10px rgba(0,0,0,.7);pointer-events:none}
 #life header{max-width:calc(100vw - 186px)}
 #l-name{font-size:27px;line-height:1.15;display:block}
-#l-exit,#l-eye{position:fixed;right:14px;top:calc(14px + var(--st));min-height:46px;padding:0 18px;border-radius:23px;background:var(--fire);color:#1b0f02}
+#l-exit,#l-eye,#l-sun{position:fixed;right:14px;top:calc(14px + var(--st));min-height:46px;padding:0 18px;border-radius:23px;background:var(--fire);color:#1b0f02}
 #l-act{position:fixed;right:22px;bottom:calc(96px + var(--sb));width:92px;height:92px;border-radius:50%;background:var(--fire);color:#1b0f02;font:700 17px Batang,serif;box-shadow:0 0 34px rgba(255,170,60,.5)}
 #l-act:active{transform:scale(.94)}
-#l-eye{top:calc(68px + var(--st));background:var(--slab);color:var(--ink)}
+#l-eye,#l-sun{top:calc(68px + var(--st));background:var(--slab);color:var(--ink)}
+#l-sun{top:calc(122px + var(--st))}
 #l-hint{position:fixed;inset:auto 0 calc(20px + var(--sb));text-align:center;padding:0 24px;font-size:14px;text-shadow:0 0 8px #000,0 0 3px #000;pointer-events:none;transition:opacity 1.5s}
 #stick{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;background:radial-gradient(rgba(255,240,210,.05),rgba(255,240,210,.24));opacity:0;pointer-events:none;transition:opacity .2s}
 #stick i{position:absolute;inset:32px;border-radius:50%;background:rgba(255,246,228,.85)}

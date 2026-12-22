@@ -55,6 +55,6 @@ export function makeStar({ W, scene, fx, on, sun }) {
     // 가만히 두어도 별은 이따금 폭풍을 뿜는다
     if (S.on && W.vis >= 1 && !W.crunch && W.sunPow > .4 && (next -= sdt) < 0) { next = 42 + 50 * rnd(); const e = W.bodies.find(b => b.d.home); if (e && rnd() < .55) S.storm(S.aimAt(e), .6); else { const a = rnd() * TAU; S.storm(v1.set(Math.cos(a), 0, Math.sin(a)), .6); } }
   };
-  W.byStar = () => new THREE.Color().copy(sun.userData.u.uHot.value).lerp(c1.setRGB(1.2, .5, .25), .45);
+  W.hot = sun.userData.u.uHot.value; W.byStar = () => new THREE.Color().copy(sun.userData.u.uHot.value).lerp(c1.setRGB(1.2, .5, .25), .45);
   return S;
 }
