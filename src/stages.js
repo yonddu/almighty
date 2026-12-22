@@ -122,6 +122,7 @@ a=c;pt=t;t+=dt;if(o.a>.97)break;}gl_FragColor=o*uA;}`; return m;
   M.level = () => clamp(Math.round(M.q), M.from, M.last); M.live = i => live.get(i);
   M.act = () => { const s = live.get(M.level()); s?.act?.(); return !!s?.act; };
   M.enter = from => { M.active = true; M.from = from; M.q = M.to = from; [M.yaw, M.pitch] = L[max(1, from)].view; trip = null; vel = over = linger = M.run = shake = M.lens = 0; still = 9; at = null; M.ring = 9; if (from) ensure(from); };
+  M.only = i => { for (const k of [...live.keys()]) if (k !== i) drop(k); };
   M.exit = (keep = 0) => { for (const i of [...live.keys()]) if (i > keep) drop(i); M.active = false; };
   M.look = (dx, dy) => { held = 2.5; M.yaw -= dx * .006; M.pitch = clamp(M.pitch + dy * .005, -1.3, 1.3); };
 
@@ -129,18 +130,19 @@ a=c;pt=t;t+=dt;if(o.a>.97)break;}gl_FragColor=o*uA;}`; return m;
   let trip = null, vel = 0, still = 9, way = 1, grip = 0, over = 0, linger = 0, shake = 0, at = null, was = 0;
   Object.assign(M, { ensure, inner: new THREE.Quaternion(), into: () => M.leap(out ? -1 : 1), run: 0, ring: 9, ringA: 0, busy: false, lens: 0, heading: 0, mark: { p: V(), r: 0, to: 0, on: 0, aim: 0 }, jolt(x) { shake = max(shake, x); M.wave(x); }, wave(x) { M.ring = 0; M.ringA = x; } });
   M.leap = (d, hurry = 1) => {
+    if (M.hold) return false;
     const s = sign(d), same = trip && trip.s === s, base = same ? trip.to : s > 0 ? floor(M.q + .06) : ceil(M.q - .06), to = clamp(base + d, M.from, M.last); if (abs(to - M.q) < .01 || (same && to === trip.to)) { if (!same) M.edge?.(s); return false; }
     const rest = abs(M.q - Math.round(M.q)) < .06; trip = { to, s, t: 0, aim: same ? 0 : inward(s) && rest ? .95 : .12, hurry: same ? trip.hurry * 1.7 : hurry }; M.to = to; if (!same) M.on?.(inward(s) ? 'aim' : 'rise', abs(to - M.q)); return true;
   };
   M.goto = (i, hurry) => { i = clamp(i, M.from, M.last); if (abs(i - M.q) < .01) return false; if (trip) trip = null; const s = sign(i - M.q); return M.leap(i - (s > 0 ? floor(M.q + .06) : ceil(M.q - .06)), hurry); };
   // 손가락이나 바퀴. 지도를 다루듯 손이 움직인 만큼만 다가가고, 손을 떼면 가까운 단계에 가서 선다
-  M.zoom = k => { const i = floor(M.q), u = -Math.log(k) * 1.3 / Math.log(step(i, i + 1)) * (out ? -1 : 1); if (still > 8) grip = M.q; const q = clamp(grip + u, M.from, M.last); trip = null; M.run = still = 0; if (u) way = sign(u); if (q === grip) { over += u; if (abs(over) > .3) { over = 0; M.edge?.(sign(u)); } } else over = 0; grip = q; };
+  M.zoom = k => { if (M.hold) return; const i = floor(M.q), u = -Math.log(k) * 1.3 / Math.log(step(i, i + 1)) * (out ? -1 : 1); if (still > 8) grip = M.q; const q = clamp(grip + u, M.from, M.last); trip = null; M.run = still = 0; if (u) way = sign(u); if (q === grip) { over += u; if (abs(over) > .3) { over = 0; M.edge?.(sign(u)); } } else over = 0; grip = q; };
   M.lift = () => { if (still < 8) still = max(still, 1); };
   M.release = () => { if (!M.run) return; const s = M.run, to = clamp(s > 0 ? ceil(M.q - .08) : floor(M.q + .08), M.from, M.last); M.run = 0; trip = { to, s: sign(to - M.q) || s, t: 1, aim: 0, hurry: 1 }; M.to = to; };
   // 한 단계를 지나는 빠르기. 배율이 큰 구간일수록 오래 걸린다
   const pace = s => { const i = s > 0 ? floor(M.q + 1e-4) : ceil(M.q - 1e-4) - 1, l = L[clamp(i + 1, 1, M.last)]; return min((l.pace ?? .78) / Math.log(l.R ?? ratio), .6); };
   function move(dt) {
-    still += dt; linger -= dt; let v = 0;
+    still += dt; linger -= dt; let v = 0; if (M.hold) M.run = 0;
     if (M.run) { trip = null; v = M.run * pace(M.run) * 1.5; vel += (v - vel) * (1 - exp(-dt * 3)); M.q += vel * dt; if (M.q >= M.last || M.q <= M.from) { M.q = clamp(M.q, M.from, M.last); vel = 0; M.run = 0; trip = null; } }
     else if (trip) {
       const J = trip, e = J.to - M.q, d = abs(e); J.t += dt; if (J.t >= J.aim) v = J.s * min(pace(J.s) * J.hurry * min(3.4, 1 + .5 * max(0, d - 1)), d * 2.7 + .01); const next = depth(M.q) + (inward(J.s) ? 1 : 0), st = live.get(depth(floor(next + 1e-6))); if (st && !st.ok) v *= .12;

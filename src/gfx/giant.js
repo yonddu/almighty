@@ -143,7 +143,7 @@ vec3 tone(float a,float y,float k){vec3 c=mix(vec3(.3,.6,1.),vec3(1.,.93,.82),sm
   const eu = new THREE.Euler(), m2 = new THREE.Matrix4(), root = new THREE.Object3D(); root.add(bones[0]);
   g.userData = { u, pose, bones, root, handWorld: (s, out) => out.set(s > 0 ? .8 : -.8, 1.46, 0).applyMatrix4(u.uB.value[s > 0 ? 5 : 8]).applyMatrix4(g.matrixWorld),
     update(t) {
-      const br = Math.sin(t * .9), s = Math.sin(t * .37);
+      g.updateWorldMatrix(true, false); const br = Math.sin(t * .9), s = Math.sin(t * .37);
       bones[0].rotation.set(pose.bend * .4, pose.twist * .3, s * .02);
       bones[1].rotation.set(pose.bend * .6 + br * .012, pose.twist * .7, s * .02); bones[1].scale.setScalar(1 + br * .006);
       bones[2].rotation.set(pose.headX, pose.headY, s * .03);

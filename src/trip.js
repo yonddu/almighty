@@ -9,16 +9,18 @@ const count = n => { for (const [k, u] of [[1e12, '조'], [1e8, '억'], [1e4, '�
 export const sizeOf = e => { for (const [p, n] of UNIT) if (e >= p - .31) return count(pow(10, e - p)) + n; return `10<sup>${round(e)}</sup>미터`; };
 const WORD = {
   in: { exit: '거인으로 돌아가기', hint: '고리가 짚은 자리로 들어갑니다. 고리를 누르거나 두 손가락으로 벌리세요. 오므리면 왔던 길로 나옵니다.' },
-  out: { exit: '태양계로 돌아가기', hint: '오므리면 더 멀리 물러나고, 벌리거나 고리를 누르면 방금 있던 고리 속으로 돌아갑니다.' },
+  out: { hint: '오므리면 더 멀리 물러나고, 벌리거나 고리를 누르면 방금 있던 고리 속으로 돌아갑니다.' },
 };
 const into = s => { const c = (s.charCodeAt(s.length - 1) - 0xac00) % 28; return s + (c > 0 && c !== 8 ? '으로' : '로'); };
 
 export function makeTrip($, { audio, law, buzz }) {
   const names = $('m-tags'), sub = $('m-sub'), rail = $('m-rail'), mark = $('m-mark'), ring = mark.firstElementChild, [said, says] = mark.querySelectorAll('b,span'), from = $('m-from'), pic = from.querySelector('canvas'), pc = pic.getContext('2d');
-  let M = null, stage = -1, arrive = 0, railT = 0, hold = 0, way = 1, W = 1, H = 1, calm = 0, clock = 0, need = null, shown = -1, note = null, tagged = null, sift = 0, told = false; const shots = [], K = { a: 0, to: -1, text: '', x: 0, y: 0, r: 0, w: 0, dx: 0 };
+  let M = null, stage = -1, arrive = 0, railT = 0, hold = 0, way = 1, W = 1, H = 1, calm = 0, clock = 0, need = null, shown = -1, note = null, tagged = null, sift = 0, told = false, verb = null; const shots = [], K = { a: 0, to: -1, text: '', x: 0, y: 0, r: 0, w: 0, dx: 0 };
   const T = {
     get hit() { return K.a > .4 ? K : null; },
-    open(m) { M = m; stage = shown = K.to = -1; K.a = hold = calm = 0; note = null; shots.length = 0; { const w = WORD[M.out ? 'out' : 'in'], b = M.levels.map((l, i) => `<button data-q="${i}">${l.tab ?? l.ko}</button>`); rail.innerHTML = (M.out ? b.reverse() : b).join(''); $('m-exit').textContent = w.exit; $('m-hint').textContent = w.hint; $('micro').classList.toggle('far', !!M.out); } document.body.classList.add('deep'); $('micro').hidden = false; $('micro').classList.remove('bare'); from.classList.remove('on'); $('m-hint').style.opacity = 1; setTimeout(() => $('m-hint').style.opacity = 0, 9000); },
+    open(m) { M = m; stage = shown = K.to = -1; K.a = hold = calm = 0; note = null; shots.length = 0; { const w = WORD[M.out ? 'out' : 'in'], b = M.levels.map((l, i) => `<button data-q="${i}">${l.tab ?? l.ko}</button>`); rail.innerHTML = (M.out ? b.reverse() : b).join(''); $('m-exit').textContent = M.out ? `${into(M.levels[0].ko)} 돌아가기` : w.exit; $('m-hint').textContent = w.hint; $('micro').classList.toggle('far', !!M.out); } document.body.classList.add('deep'); $('micro').hidden = false; $('micro').classList.remove('bare'); from.classList.remove('on'); $('m-hint').style.opacity = 1; setTimeout(() => $('m-hint').style.opacity = 0, 9000); },
+    // 다른 우주로 건너가면 단계의 이름이 모두 바뀐다
+    names() { for (const b of rail.children) { const l = M.levels[b.dataset.q]; b.textContent = l.tab ?? l.ko; } $('m-exit').textContent = `${into(M.levels[0].ko)} 돌아가기`; stage = -1; shots.length = 0; },
     // 단계 표에 없는 자리를 짚는다(행성에서 땅으로 내려갈 때). 이름을 비우면 거둔다
     spot(name, text, cls = 'in') { $('micro').hidden = !name; $('micro').classList.toggle('bare', !!name); mark.style.opacity = 0; if (name) { said.textContent = name; says.textContent = text; mark.className = cls; K.text = ''; K.to = -1; } },
     ring(x, y, r, a, w, h) { W = w; H = h; place(x, y, r, a); },
@@ -27,9 +29,9 @@ export function makeTrip($, { audio, law, buzz }) {
     // spot: 장면이 따로 그려질 때(땅으로 내려가는 길) 들어갈 자리를 바로 받는다
     tick(dt, w, h, spot) {
       W = w; H = h; clock += dt; const q = M.q, i = M.level(), L = M.levels, l = L[i];
-      if (i !== stage) { stage = i; arrive = 1.2; $('m-name').textContent = l.ko; $('m-sub').innerHTML = l.sub; $('m-act').textContent = l.act; $('m-act').hidden = !l.act; note = null; sub.classList.remove('now'); $('m-in').disabled = !M.out && i >= M.last; $('m-out').disabled = M.out && i >= M.last; for (const b of rail.children) b.setAttribute('aria-current', +b.dataset.q === i); }
+      if (i !== stage) { stage = i; arrive = 1.2; $('m-name').textContent = l.ko; $('m-sub').innerHTML = l.sub; $('m-act').textContent = verb = l.act; $('m-act').hidden = !l.act; note = null; sub.classList.remove('now'); $('m-in').disabled = !M.out && i >= M.last; $('m-out').disabled = M.out && i >= M.last; for (const b of rail.children) b.setAttribute('aria-current', +b.dataset.q === i); }
       if (arrive > 0 && !M.heading && (arrive -= dt) <= 0) (l.law ?? []).forEach(law);
-      $('m-size').innerHTML = `화면 높이 ${sizeOf(M.size())}${M.out && !M.heading && M.live(i)?.when?.() || ''}`; if (railT > 0) railT -= dt; else rail.scrollTop = (M.out ? M.last - q : q) * 34; calm = M.heading ? 0 : calm + dt; point(dt, spot); inset(q, i); if (M.out) { tell(M.live(i)); tag(dt, M.live(i), abs(q - i)); }
+      { const say = M.live(i)?.verb ?? l.act; if (say !== verb) $('m-act').textContent = verb = say; } $('m-size').innerHTML = l.far && abs(q - i) < .2 ? l.far : `화면 높이 ${sizeOf(M.size())}${M.out && !M.heading && M.live(i)?.when?.() || ''}`; if (railT > 0) railT -= dt; else rail.scrollTop = (M.out ? M.last - q : q) * 34; calm = M.heading ? 0 : calm + dt; point(dt, spot); inset(q, i); if (M.out) { tell(M.live(i)); tag(dt, M.live(i), abs(q - i)); }
     },
     // 그린 화면에서 들어갈 자리의 둘레를 오려 둔다. 도착하면 '방금 화면의 이 자리'로 보여 준다
     shot(cv) {

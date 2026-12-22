@@ -35,11 +35,12 @@ const hueName = h => HUE[((h = ((h % 1) + 1) % 1) >= .96 ? 0 : TOP.findIndex(x =
 const FORM = { ray: ['가오리', 'ray'], jelly: ['해파리', 'jelly'], crystal: ['수정게', 'strider'], whale: ['고래', 'whale'], dragonfly: ['날개벌레', 'dragonfly'], eagle: ['새', 'eagle'], dunk: ['갑옷고기', 'dunk'], heir: ['뿔짐승', 'heir'], strider: ['걸음이', 'strider'], squid: ['오징어', 'squid'], diamond: ['비늘고기', 'diamond'], anomalo: ['집게새우', 'anomalo'] };
 
 // 이 우주의 별과 은하와 은하단을 부르는 이름. 같은 번호는 언제나 같은 이름이다
-const caller = seed => i => { const R = rngOf(seed * 104729 + i * 31 + 7); R(); return A[R() * A.length | 0] + B[R() * B.length | 0]; };
+// 미르미르, 가온온처럼 같은 소리가 겹치면 끝을 다음 것으로 바꾼다
+const join = (a, b) => a + (a.endsWith(b) ? B[(B.indexOf(b) + 1) % B.length] : b), caller = seed => i => { const R = rngOf(seed * 104729 + i * 31 + 7); R(); return join(A[R() * A.length | 0], B[R() * B.length | 0]); };
 
 export function makeUniverse(seed) {
   const R = rngOf(seed * 7919 + 13), pick = a => a[R() * a.length | 0], rr = (a, b) => a + (b - a) * R(), used = new Set();
-  const name = () => { let n; do n = pick(A) + pick(B); while (used.has(n)); used.add(n); return n; };
+  const name = () => { let n; do n = join(pick(A), pick(B)); while (used.has(n)); used.add(n); return n; };
   const type = pick(['blue', 'yellow', 'orange', 'orange', 'red', 'red', 'binary', 'binary', 'pulsar']), S = STARS[type], twist = pick(TWISTS), ko = name(), hz = { blue: 24, yellow: 15, orange: 13.5, red: 10.5, binary: 17, pulsar: 14 }[type];
 
   // 생물 하나를 새로 빚어 표에 올린다
