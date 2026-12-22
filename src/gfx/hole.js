@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { NOISE } from './glsl.js';
 const geo = new THREE.SphereGeometry(1, 32, 24);
 export function makeHole(skyCube, white, steps = 56) {
-  const u = { uSky: { value: skyCube }, uC: { value: new THREE.Vector3() }, uRs: { value: 1 }, uTime: { value: 0 }, uAct: { value: 1 }, uA: { value: 1 },
+  const u = { uSky: { value: skyCube }, uC: { value: new THREE.Vector3() }, uRs: { value: 1 }, uJet: { value: 0 }, uTime: { value: 0 }, uAct: { value: 1 }, uA: { value: 1 },
     // uFall: 떨어지는 눈(1), 멈춰 선 눈(0), 뿜어져 나오는 눈(-1) / uDive: 화면을 통째로 맡는 정도 / uMem: 지평선 막의 밝기 / uSun: 별이 있는 쪽 / uEdge: 어둠의 가장자리가 놓인 각
     uFall: { value: 0 }, uDive: { value: 0 }, uMem: { value: 0 }, uSun: { value: new THREE.Vector4(0, 1, 0, 0) }, uEdge: { value: 1.6 } };
   const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.BackSide, defines: { STEPS: steps, WHITE: white ? 1 : 0 },
     vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: NOISE + /* glsl */`varying vec3 vW;uniform samplerCube uSky;uniform vec3 uC;uniform vec4 uSun;uniform float uRs,uTime,uAct,uA,uFall,uDive,uMem,uEdge;
+    fragmentShader: NOISE + /* glsl */`varying vec3 vW;uniform samplerCube uSky;uniform vec3 uC;uniform vec4 uSun;uniform float uRs,uJet,uTime,uAct,uA,uFall,uDive,uMem,uEdge;
 // 빛의 진동수가 D 배가 될 때의 빛깔과 밝기
 vec3 shift(vec3 c,float D){float k=clamp(log2(max(D,1e-3)),-3.5,3.);return c*vec3(exp(-k*.6),1.,exp(k*.62))*clamp(pow(max(D,0.),1.7),0.,9.);}
 float vein(vec3 p,float k){return pow(1.-abs(vn(p)*2.-1.),k);}
@@ -51,6 +51,9 @@ void main(){
   #if WHITE==1
   // 위아래로 뿜는 빛
   float y=abs(q.y),j=dot(q.xz,q.xz);glow+=(vec3(.4,.7,1.5)*exp(-j/(.05+.06*y*y))*exp(-y*.36)*(.55+.75*vn(vec3(q.xz*1.5,y*2.2-uTime*4.)))*.42+vec3(.35,.55,1.)*.011/(q2*.7+.3))*dt;
+  #else
+  // 삼키는 동안 극에서 뿜는 제트. 원반이 삼키지 못한 가스가 자기장에 감겨 빛에 가까운 빠르기로 나간다
+  if(uJet>.01&&r>1.3){float y=abs(q.y),j=dot(q.xz,q.xz);glow+=uJet*(vec3(.5,.78,1.7)*exp(-j/(.03+.026*y*y))*(.5+1.1*vn(vec3(q.xz*1.8,y*1.7-uTime*7.)))+vec3(.35,.4,1.1)*exp(-j/(.2+.09*y*y))*.22)*exp(-y*.16)*smoothstep(.9,2.2,y)*dt*.95;}
   #endif
   if(p.y*q.y<0.){vec3 k=mix(p,q,p.y/(p.y-q.y));vec4 d=disk(k,normalize(v));acc+=tr*d.rgb*uAct*(1.-.45*uDive);tr*=1.-d.a*uAct;}
   // 안에서 바깥을 돌아볼 때, 방금 지나온 막이 하늘 앞에 어린다
@@ -78,13 +81,13 @@ void main(){
   if(uSun.w>0.){float k=max(dot(dir,uSun.xyz),0.);sky+=uSun.w*vec3(1.5,1.1,.65)*(pow(k,3000.)*14.+pow(k,240.)*.5+pow(k,24.)*.05);}}
  float edge=smoothstep(7.4,3.6,imp);
  #if WHITE==0
- glow=vec3(1.,.6,.28)*exp(-pow((imp-2.62)*5.5,2.))*.3*(1.-uDive*.6);
+ glow+=vec3(1.,.6,.28)*exp(-pow((imp-2.62)*5.5,2.))*.3*(1.-uDive*.6);
  #endif
  if(uFall>0.){sky=shift(sky*1.25,mix(1.,D,uFall));if(!in_||WHITE==1)acc=mix(acc,shift(acc,D),.55*uFall);
   // 하늘 전체가 허리 높이의 한 줄로 눌린다. 중심 쪽은 푸르게, 바깥쪽은 붉게 번진다
   if(r0<.7){float x=acos(clamp(ca,-1.,1.))-uEdge,k=smoothstep(.7,.06,r0);sky+=(vec3(.75,.95,1.7)*(exp(-abs(x)*140.)*3.4+exp(-abs(x)*26.)*.5)+(x<0.?vec3(.95,.3,.16)*exp(x*5.5)*.2:vec3(.16,.34,1.1)*exp(-x*11.)*.3))*k*k;}}
  else if(uFall<0.){float k=mix(1.,D,-uFall);sky=shift(sky*1.1,pow(k,.5));if(!in_)acc=mix(acc,shift(acc,pow(D,.4)),-uFall);}
- vec3 col=acc+(in_&&uFall>0.?1.:tr)*sky+glow*uAct*(r0<1.?0.:1.);float al=in_?1.:max(edge,clamp(1.-tr,0.,1.));
+ vec3 col=acc+(in_&&uFall>0.?1.:tr)*sky+glow*uAct*(r0<1.?0.:1.);float al=in_?1.:max(max(edge,clamp(1.-tr,0.,1.)),clamp(max(glow.r,glow.b)*.8,0.,1.));
  gl_FragColor=vec4(col,mix(al,1.,uDive)*uA);}` }));
   m.renderOrder = 9; m.userData.u = u; return m;
 }

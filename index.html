@@ -10,13 +10,14 @@
 </head>
 <body>
 <canvas id="view" aria-label="태양계"></canvas>
-<div id="labels" aria-hidden="true"></div>
+<div id="labels" aria-hidden="true"><b id="zone" hidden>생명 가능 지대</b></div>
 
 <header id="clock"><button class="ask" title="설명 켜고 끄기"><strong id="year"></strong><span id="era"></span></button><p id="sub"></p></header>
 <nav id="side">
   <button id="b-music" aria-pressed="true"><i data-i="sound"></i><span>음악</span></button>
   <button id="b-codex"><i data-i="book"></i><span>법칙</span></button>
   <button id="b-cosmos"><i data-i="cosmos"></i><span>우주</span></button>
+  <button id="b-net" aria-pressed="false"><i data-i="net"></i><span>시공간</span></button>
   <button id="b-far"><i data-i="far"></i><span>더 멀리</span></button>
   <button id="b-reset"><i data-i="reset"></i><span>되돌리기</span></button>
 </nav>
@@ -59,7 +60,7 @@
 <section id="codex" hidden><div class="sheet"><div class="head"><h2>발견한 우주 법칙</h2><button id="c-close" aria-label="닫기"><i data-i="close"></i></button></div><p id="c-n"></p><ul id="c-list"></ul></div></section>
 <section id="cosmos" hidden><div class="sheet"><div class="head"><h2 id="u-name"></h2><button id="u-close" aria-label="닫기"><i data-i="close"></i></button></div><p id="u-sub"></p><p id="u-twist"></p><button id="u-bang">빅뱅 일으키기</button><p id="u-note">이 우주의 빛을 한 점에 모아 터뜨립니다. 별과 행성, 생물과 법칙이 다른 우주가 태어납니다.</p><div id="u-past"><h3>건너갈 수 있는 우주</h3><ul id="u-list"></ul></div></div></section>
 <section id="end" hidden><h2>마지막 빛이 꺼졌습니다</h2><p id="e-text"></p><button id="again">빛이 있으라</button><button id="replay">처음으로 되감기</button></section>
-<section id="title"><h1>올마이티</h1><p>당신은 빛입니다. 태양계를 손에 쥐고, 태어나서 사라지는 순간까지 가지고 노세요.</p><button id="go" disabled>별을 빚는 중</button></section>
+<section id="title"><h1>올마이티</h1><p>당신은 빛입니다. 태양계를 손에 쥐고, 태어나서 사라지는 순간까지 가지고 노세요.</p><button id="go" disabled>별을 빚는 중</button><button id="anew" hidden>처음부터</button></section>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
