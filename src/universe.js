@@ -29,7 +29,8 @@ export const TWISTS = [
   { ko: '달의 우주', sub: '행성마다 달을 여럿 거느립니다. 하나만 더 달면 로슈 한계가 기다립니다.', moons: 1 },
 ];
 const A = ['아르', '세레', '미르', '노아', '가온', '벨라', '이루', '나래', '루미', '다온', '시엘', '카이', '해루', '온새', '라온', '아스테', '에우', '헬리', '오르', '새벽'], B = ['온', '라', '누스', '디아', '리스', '엘', '단', '테아', '로스', '미르', '아', '벨', '카', '린'];
-const HUE = ['붉은', '주홍', '금빛', '풀빛', '초록', '청록', '하늘빛', '푸른', '남빛', '보랏빛', '자줏빛', '분홍'], MOOD = ['안개', '메아리', '새벽', '바람', '별', '물결', '노을', '유리', '꿈', '서리'];
+const TOP = [.025, .075, .17, .27, .4, .5, .57, .65, .72, .8, .88, .96], HUE = ['붉은', '주홍', '금빛', '풀빛', '초록', '청록', '하늘빛', '푸른', '남빛', '보랏빛', '자줏빛', '분홍'], MOOD = ['안개', '메아리', '새벽', '바람', '별', '물결', '노을', '유리', '꿈', '서리'];
+const hueName = h => HUE[((h = ((h % 1) + 1) % 1) >= .96 ? 0 : TOP.findIndex(x => h < x))];
 // 몸의 틀: [이름, 사는 곳을 빌려 올 생물, 행동]
 const FORM = { ray: ['가오리', 'ray'], jelly: ['해파리', 'jelly'], crystal: ['수정게', 'strider'], whale: ['고래', 'whale'], dragonfly: ['날개벌레', 'dragonfly'], eagle: ['새', 'eagle'], dunk: ['갑옷고기', 'dunk'], heir: ['뿔짐승', 'heir'], strider: ['걸음이', 'strider'], squid: ['오징어', 'squid'], diamond: ['비늘고기', 'diamond'], anomalo: ['집게새우', 'anomalo'] };
 
@@ -43,7 +44,7 @@ export function makeUniverse(seed) {
     const id = `u${seed}-${sid++}`, h = R(), [n, home] = FORM[form], own = ENV[home], W = ENV[land], base = !W ? own : W.mode === 'walk' && own.mode !== 'walk' ? { ...W, mode: 'fly', land: 1, alt: own.land ? own.alt : 12, hill: W.hill + 8 } : W, sw = base.mode === 'swim', cloudy = base.mode === 'fly' && !base.land, hA = p.hA, l = v => rr(v * .85, v * 1.15);
     SKIN[id] = [form, { a: hsl(h, .5, .22), b: hsl(h + rr(0, .05), .7, .6), g: hsl(h + rr(-.03, .03), .95, .5), c: hsl(h + .1, .6, .5), f: hsl(h + .05, .45, .3), s: hsl(h + .2, .8, .8), w: hsl(h + .3, .7, .85), h: hsl(h + .15, .5, .85), metal: rr(0, .6) }];
     ENV[id] = { ...base, zen: sw ? hsl(hA, .7, l(.6)) : hsl(hA, .55, l(type === 'red' ? .16 : .3)), hor: sw ? hsl(hA + .04, .75, l(.18)) : hsl(hA + rr(.05, .45), .65, l(.68)), sun: S.sh, gr: cloudy ? [hsl(p.hG, .5, .34), hsl(p.hG + .03, .55, .58), hsl(p.hG + .06, .6, .84)] : [hsl(p.hG, .34, .13), hsl(p.hG + .02, .36, .27), hsl(p.hG + .06, .26, .42)], fc: hsl(p.hV + .08, .65, .45), ...(base.grass ? { grass: hsl(p.hV, .55, .4) } : {}), bigSun: Math.max(1, S.sr / 2), stars: Math.max(base.stars ?? 0, R() < .4 ? .5 : 0), ring: p.ring && base.mode !== 'swim' ? 1 : base.ring, twin: type === 'binary' ? '#ff6a4a' : null };
-    CREATURES[id] = `${HUE[Math.floor(((h + .05) % 1) * 12)]} ${pick(MOOD)} ${n}`; ACT[id] = ACT[form]; return id;
+    CREATURES[id] = `${hueName(h)} ${pick(MOOD)} ${n}`; ACT[id] = ACT[form]; return id;
   };
   const clan = (forms, p, land) => { const ids = forms.map(f => wild(f, p, land)); GROUP[ids[0]] = ids; return ids[0]; };
   const hues = () => ({ hA: R(), hG: R(), hV: R(), ring: 0 });
@@ -79,7 +80,7 @@ export function makeUniverse(seed) {
     add(t[0], '첫 바다', '식은 땅 위로 긴 비가 내립니다', { heat: .66, water: .7, cloud: .9 });
     add(t[1], '첫 생명', '바닷속 어딘가에서 무언가가 스스로를 베낍니다', { life: .25, creature: germ, heat: .56 });
     add(t[2], '바다의 시대', '바다가 눈과 지느러미로 가득 찹니다', { life: .6, creature: clan([pick(['dunk', 'anomalo']), pick(['squid', 'diamond']), 'whale'], p, 'trilobite'), veg: .1 });
-    add(t[3], '숲의 시대', `${HUE[Math.floor(((p.hV + .05) % 1) * 12)]} 숲이 땅을 덮습니다`, { life: .85, creature: clan([pick(['heir', 'strider']), 'dragonfly', 'eagle'], p, 'sauropod'), veg: 1 });
+    add(t[3], '숲의 시대', `${hueName(p.hV + .05)} 숲이 땅을 덮습니다`, { life: .85, creature: clan([pick(['heir', 'strider']), 'dragonfly', 'eagle'], p, 'sauropod'), veg: 1 });
     add(t[4], '꿈꾸는 자들', '밤의 땅에 처음으로 불빛이 켜지고, 기도가 들려옵니다', { life: 1, creature: clan(['heir', pick(['eagle', 'ray']), 'crystal'], p, 'human'), veg: 1, city: 1 });
     add(t[5], '저무는 시대', '불빛은 꺼지고 숲만 남았습니다', { life: .6, creature: clan(['strider', 'dragonfly'], p, 'heir'), veg: .5, heat: .62, cloud: .4 });
     if (type === 'yellow' || type === 'orange' || type === 'binary') {
