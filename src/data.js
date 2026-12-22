@@ -12,6 +12,8 @@ export const PLANETS = [
 export const CREATURES = {
   microbe: '첫 세포', trilobite: '삼엽충', tetrapod: '틱타알릭', sauropod: '용각류 공룡', mammoth: '매머드', human: '사람', heir: '초대륙의 후손',
   crystal: '태양 수정게', jelly: '구름 해파리', strider: '붉은 사막걸음이', whale: '폭풍 고래', ray: '고리 가오리', diamond: '다이아몬드 비늘고기', squid: '심연 오징어',
+  cyano: '남세균', anomalo: '아노말로카리스', dragonfly: '거대 잠자리', dunk: '둔클레오스테우스', trex: '티라노사우루스', ptero: '프테라노돈', purga: '첫 영장류', croc: '악어', saber: '검치호랑이', deer: '사슴', eagle: '독수리', bluewhale: '대왕고래', flish: '하늘물고기',
+  moth: '은빛 나방', cloudray: '황산 가오리', sandcrab: '모래 게', stormjelly: '번개 해파리', ringbird: '고리 새', icewhale: '얼음 고래', lantern: '등불고기',
 };
 const SUN0 = { sr: 3.4, sc: '#ff8c29', sh: '#ffedbd', sp: 1 };
 export const ERAS = [
@@ -24,7 +26,7 @@ export const ERAS = [
   { y: -5.4, name: '캄브리아기', sub: '눈과 껍데기를 가진 동물이 쏟아져 나옵니다', heat: .58, water: .7, air: 1, cloud: .55, veg: .08, city: 0, life: .6, modern: 0, creature: 'trilobite', atm: '#5b9aff', ...SUN0, sp: .95 },
   { y: -3.7, name: '초록 대륙', sub: '숲이 땅을 덮고 물고기가 뭍으로 올라옵니다', heat: .54, water: .66, air: 1, cloud: .6, veg: .85, city: 0, life: .7, modern: 0, creature: 'tetrapod', atm: '#4d92ff', ...SUN0 },
   { y: -1.5, name: '공룡의 시대', sub: '거대한 용각류가 숲 위로 고개를 듭니다', heat: .58, water: .68, air: 1, cloud: .6, veg: 1, city: 0, life: .8, modern: .55, creature: 'sauropod', atm: '#4d92ff', ...SUN0 },
-  { y: -.66, name: '대멸종', sub: '지름 10km 소행성이 공룡의 시대를 끝냅니다', heat: .5, water: .67, air: 1, cloud: .9, veg: .3, city: 0, life: .4, modern: .85, creature: 'tetrapod', atm: '#b08a6a', ...SUN0, ev: 'kpg' },
+  { y: -.66, name: '대멸종', sub: '지름 10km 소행성이 공룡의 시대를 끝냅니다', heat: .5, water: .67, air: 1, cloud: .9, veg: .3, city: 0, life: .4, modern: .85, creature: 'purga', atm: '#b08a6a', ...SUN0, ev: 'kpg' },
   { y: -.002, name: '빙하기', sub: '매머드가 얼음 벌판을 건넙니다', heat: .36, water: .64, air: 1, cloud: .5, veg: .7, city: 0, life: .85, modern: 1, creature: 'mammoth', atm: '#5b9aff', ...SUN0 },
   { y: 0, name: '인류의 시대', sub: '밤의 대륙에 불빛이 켜집니다', heat: .5, water: .67, air: 1, cloud: .62, veg: 1, city: 1, life: 1, modern: 1, creature: 'human', atm: '#4d92ff', ...SUN0 },
   { y: 2.5, name: '마지막 초대륙', sub: '대륙이 다시 하나로 뭉칩니다', heat: .62, water: .62, air: 1, cloud: .5, veg: .45, city: 0, life: .7, modern: 0, creature: 'heir', atm: '#6fa0ff', ...SUN0, sp: 1.03 },

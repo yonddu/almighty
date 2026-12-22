@@ -4,6 +4,7 @@ import { PLANETS, ERAS } from './data.js';
 import { makePlanet, makeRing, planetMaterial, SUN } from './gfx/planet.js';
 import { bakePlanet, cubeTarget } from './gfx/bake.js';
 import { makeHole } from './gfx/hole.js';
+import { GROUP } from './species.js';
 
 export const GM = 83;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
@@ -77,6 +78,7 @@ export function makeWorld({ renderer, scene, fx, sun, sky, low = 160, hi = 640, 
   };
   W.viable = b => { const e = W.eco(b); return e.water < .28 ? '물이 부족합니다' : e.air < .3 ? '대기가 부족합니다' : e.heat < .34 ? '너무 춥습니다' : e.heat > .72 ? '너무 뜨겁습니다' : ''; };
   W.creature = b => b.id === 'earth' && !b.seeded ? (b.life > .1 ? W.era.creature : null) : b.life > .25 ? (b.id === 'earth' ? (W.era.creature ?? 'heir') : b.d.creature) : null;
+  W.species = b => { const c = W.creature(b); return c ? GROUP[c] ?? [c] : []; };
 
   function look(b, dt, near) {
     const e = W.eco(b), u = b.u, k = 1 - Math.exp(-dt * 1.4), earth = b.id === 'earth', bad = W.viable(b);
