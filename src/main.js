@@ -9,6 +9,7 @@ import { makePost } from './gfx/post.js';
 import { makeFx } from './gfx/fx.js';
 import { makeNebula as nebulaMesh, makeDisk } from './gfx/nebula.js';
 import { makeWorld } from './world.js';
+import { TINT } from './gfx/moon.js';
 import { makeNet } from './gfx/net.js';
 import { makeLife, ENV } from './life.js';
 import { skyFrom } from './heaven.js';
@@ -25,6 +26,7 @@ const touch = matchMedia('(pointer:coarse)').matches, LOW = touch || (navigator.
 const ICON = {
   sound: '<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a9 9 0 010 12"/>', book: '<path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/>', cosmos: '<circle cx="12" cy="12" r="2.200" fill="currentColor"/><path d="M12 7V2.500M12 17v4.500M7 12H2.500M17 12h4.500M8.500 8.500L5.300 5.300M15.500 15.500l3.200 3.200M15.500 8.500l3.200-3.200M8.500 15.500l-3.200 3.200"/>', reset: '<path d="M4 5v5h5M4.6 10a8 8 0 111 6"/>', play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
   comet: '<circle cx="7" cy="17" r="3.400" fill="currentColor"/><path d="M9.500 13.500L20 3M12 16l8-5.500M7.500 11.500L13 4"/>', net: '<circle cx="12" cy="6.500" r="2.800" fill="currentColor"/><path d="M2 7.500c6.500 0 5 7.500 10 7.500s3.500-7.500 10-7.500M2 13c5.500 0 5.500 7.500 10 7.500s4.500-7.500 10-7.500"/>', storm: '<circle cx="7" cy="12" r="4.200" fill="currentColor"/><path d="M13 5c4 3 4 11 0 14M16.500 3.500c5.500 4 5.500 13 0 17"/>', heavy: '<circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2 2M17.400 17.400l2 2M19.400 4.600l-2 2M6.600 17.400l-2 2"/>', light: '<circle cx="12" cy="12" r="3"/><path d="M12 5.500v1.500M12 17v1.500M5.500 12h1.500M17 12h1.500"/>', nova: '<path d="M12 2l1.800 6.600L20 5.500l-3.300 5.700L23 13l-6.400 1.400L19 21l-5.600-4L12 23l-1.600-6L5 21l2.300-6.600L1 13l6.300-1.800L4 5.500l6.200 3.100z"/>', orb: '<ellipse cx="12" cy="12" rx="10" ry="4.500"/><circle cx="12" cy="12" r="1.600" fill="currentColor"/><circle cx="19.500" cy="9" r="2.600" fill="currentColor"/>',
+  pull: '<circle cx="5.500" cy="12" r="3.500" fill="currentColor"/><path d="M21.500 12h-9M16 8l-4 4 4 4"/>', push: '<circle cx="5.500" cy="12" r="3.500" fill="currentColor"/><path d="M12 12h9M17.500 8l4 4-4 4"/>', cut: '<circle cx="6" cy="17" r="3.500" fill="currentColor"/><circle cx="18" cy="6" r="2.200" fill="currentColor"/><path d="M8 8.500C10 5 13 3.500 15 3.500M11 18.500c4 0 8-2.500 9.500-7M12 12.500l3.500-3.500"/>',
   crush: '<circle cx="12" cy="12" r="2.500" fill="currentColor"/><path d="M3 3l5 5M8 4v4H4M21 3l-5 5M16 4v4h4M3 21l5-5M4 16h4v4M21 21l-5-5M20 16h-4v4"/>',
   hand: '<path d="M8 12V6a1.5 1.5 0 013 0v5V4.500a1.500 1.500 0 013 0V11V6a1.500 1.500 0 013 0v8c0 4-2 7-6 7-3 0-4.500-2-6.500-6-.8-1.700 1-2.700 2-1.500z"/>', merge: '<circle cx="8.500" cy="12" r="5"/><circle cx="15.500" cy="12" r="5"/>', smash: '<path d="M12 3l2 6 6-2-4 5 5 4-6 .5L15 22l-4-5-5 3 1-6-5-3 6-1-1-5z"/>', moon: '<circle cx="10" cy="13" r="5"/><circle cx="19" cy="6" r="1.800"/><path d="M4 18C-1 22 8 19 14 14M17 11c4-4 5-7 1-5"/>', hole: '<circle cx="12" cy="12" r="4" fill="currentColor"/><ellipse cx="12" cy="12" rx="10" ry="4"/>', white: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>', warp: '<path d="M3 12h12M10 6l7 6-7 6M3 7h4M3 17h4M20 5v14"/>',
   far: '<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M15 9l6-6M21 3h-4.500M21 3v4.500M9 15l-6 6M3 21h4.500M3 21v-4.500M9 9L3 3M3 3h4.500M3 3v4.500M15 15l6 6M21 21h-4.500M21 21v-4.500"/>',
@@ -65,9 +67,10 @@ const sysDist = () => clamp(41 / (Math.tan(camera.fov * Math.PI / 360) * camera.
 
 const KO = (s, a, b) => { const c = s.charCodeAt(s.length - 1); return s + (c >= 0xac00 && (c - 0xac00) % 28 ? a : b); };
 const star = () => world.uni.star + (world.era.core ? ' 블랙홀' : ''), end = () => world.uni.eras.length - 1;
-const on = (ev, a, b, c) => {
+const name = m => m.id ? m.ko : '위성'; let wasSel = null; // 방금 사라진, 보고 있던 천체
+const on = (ev, a, b, c, d) => {
   if (!ready && ev !== 'era') return;
-  if (ev === 'gone' && a === sel) unfocus();
+  if (ev === 'gone' && (a === sel || sel?.host === a)) { wasSel = a === sel ? { b: a, t: time } : null; unfocus(); }
   if (ev === 'boom') { shake = 1.6; flash = Math.max(flash, world.star.dead ? .12 : .5); slowmo = 1.1; audio.play('boom'); law('impact'); toast(`${KO(a.ko, '이', '가')} 부서졌습니다`); }
   if (ev === 'merge') { shake = 1; flash = .3; audio.play('merge'); law('momentum'); if (b.r > .3) toast(`${KO(a.ko, '이', '가')} 되었습니다`); if (sel === a) openPanel(a); }
   if (ev === 'smash') { shake = 1; slowmo = 1; }
@@ -80,12 +83,15 @@ const on = (ev, a, b, c) => {
   if (ev === 'near') { law('spaghetti'); setTimeout(() => law('dilation'), 100); }
   if (ev === 'eaten') { audio.play('swallow'); law('horizon'); setTimeout(() => law('jet'), 900); if (a.d.comet) return; toast(`${KO(a.ko, '이', '가')} 사건의 지평선을 넘었습니다`); }
   if (ev === 'worm') { audio.play('white'); law('worm'); toast(`${KO(a.ko, '이', '가')} 화이트홀에서 튀어나왔습니다`); }
-  if (ev === 'roche') { audio.play('boom'); law('roche'); }
-  if (ev === 'capture') { toast(`${KO(a.ko, '이', '가')} 새 위성을 붙잡았습니다`); audio.play('moon'); }
+  if (ev === 'roche') { audio.play('boom'); law('roche'); if (b.id === 'phobos') law('sinking'); toast(`${KO(name(b), '이', '가')} 찢겨 ${a.ko}의 고리가 되었습니다`, 3400); if (sel === b) focus(a); }
+  if (ev === 'capture') { toast(`${KO(a.ko, '이', '가')} ${b.id ? KO(b.ko, '을', '를') : '새 위성을'} 붙잡았습니다`); audio.play('moon'); if (wasSel?.t === time) focus(b); }
   if (ev === 'evap') { flash = .6; audio.play('white'); law('hawking'); if (a.core) setTimeout(() => law('inertia'), 1500); }
   if (ev === 'comet') { audio.play('impact'); shake = Math.max(shake, .4); flash = Math.max(flash, .1); law('icewater'); if (a.by || sel === b) toast(b.d.gas ? `혜성이 ${b.ko}의 구름 속으로 떨어졌습니다` : `혜성이 ${b.ko}에 물을 실어 왔습니다`); }
-  if (ev === 'steal') { audio.play('moon'); law('hill'); toast(`${KO(b.ko, '이', '가')} ${a.ko}의 ${c.luna ? '달' : '위성'}을 빼앗았습니다`, 3400); }
-  if (ev === 'strip') { audio.play('moon'); law('hill'); toast(`${a.ko}의 ${c.luna ? '달이' : '위성이'} 떨어져 나갔습니다`); }
+  if (ev === 'steal') { audio.play('moon'); law('hill'); toast(`${KO(b.ko, '이', '가')} ${a.ko}의 ${KO(name(c), '을', '를')} 빼앗았습니다`, 3400); }
+  if (ev === 'strip' || ev === 'leave') { const [o, f] = ev === 'strip' ? [c, d] : [b, c]; audio.play('moon'); law('hill'); toast(`${KO(name(o), '이', '가')} ${a.ko}의 곁을 떠났습니다`); if (sel === o) focus(f); }
+  if (ev === 'crash') { shake = Math.max(shake, .9); flash = Math.max(flash, .2); audio.play('boom'); law('impact'); toast(`${KO(name(c), '이', '가')} ${name(b)}에 부딪혀 한 덩이가 되었습니다`, 3600); if (sel === c) focus(b); }
+  if (ev === 'thaw') { law('thaw'); if (sel === a || sel === b) toast(`${name(b)}의 얼음이 녹아 바다가 열렸습니다`, 3400); }
+  if (ev === 'hush' && (sel === a || sel?.host === a)) toast(`박자가 깨져 ${b.ko}의 속이 식어 갑니다`, 3400);
   if (ev === 'assist') law('assist'); if (ev === 'climate') { law(b); if (sel === a) toast(b === 'albedo' ? `${KO(a.ko, '이', '가')} 얼음에 덮여 빛을 되비춥니다` : b === 'runaway' ? `${a.ko}의 바다가 끓어 남김없이 마릅니다` : `${a.ko}의 공기가 우주로 새어 나갑니다`); }
   if (ev === 'flare') { law('storm'); if (!b) law('magnet'); }
   if (ev === 'chirp') { audio.play('chirp'); try { navigator.vibrate?.([40, 120, 40, 90, 40, 60, 40, 40, 40, 25, 40, 15, 260]); } catch { } }
@@ -141,30 +147,50 @@ $('c-close').onclick = () => $('codex').hidden = true; $('codex').onclick = e =>
 function sync() { $('b-music').setAttribute('aria-pressed', audio.music); $('b-net').setAttribute('aria-pressed', !!save.net); } sync();
 
 // --- 행성에 다가가기 ---
-function focus(b) { sel = b; mode = 'focus'; $('toast').classList.remove('on'); body.classList.add('focus'); if (b === world.small.boss) law('lagrange'); if (!b.hole && !b.sun) world.detail(b); cam.yaw = b.hole ? 1.05 : .86; cam.pitch = .2; cam.zoom = 1; G.fade = 0; openPanel(b); }
-function unfocus() { if (mode !== 'focus') { sel = null; return; } sel = null; mode = 'sys'; body.classList.remove('focus'); $('panel').hidden = true; world.detail(null); cam.yaw = .3 + time * .01; cam.pitch = .6; cam.zoom = 1; G.fade = 0; }
-$('p-close').onclick = unfocus;
+let since = 0; // 지금 보는 천체에 다가간 때
+function focus(b) { sel = b; mode = 'focus'; since = time; const M = world.moons, h = b.host; $('toast').classList.remove('on'); body.classList.add('focus'); if (b === world.small.boss) law('lagrange'); M.sel = b.hole || b.sun ? null : b; if (!b.hole && !b.sun) world.detail(h ?? b); M.detail(h ? b : null); cam.yaw = b.hole ? 1.05 : .86; cam.pitch = .2; cam.zoom = 1; G.fade = 0; openPanel(b);
+  // 위성은 뒤로 제 행성이 걸리는 쪽에서 본다. 그쪽이 밤이면 볕이 드는 쪽으로 돌아선다. 달은 늘 보던 앞면부터 보인다
+  if (h) { v1.copy(b.pos).sub(h.pos).normalize(); const w = a => Math.atan2(Math.sin(a), Math.cos(a)), f = b.luna ? -1 : 1, a = w(Math.atan2(v1.x * f, v1.z * f) - Math.atan2(-b.pos.x, -b.pos.z)); cam.yaw = clamp(a - Math.sign(a) * (b.luna ? .5 : Math.asin(Math.min(.9, h.r / b.d)) * .85), b.luna ? -1.2 : -1.75, b.luna ? 1.2 : 1.75); cam.pitch = clamp(Math.asin(clamp(v1.y, -1)) + .14, -.45, .9); } }
+function unfocus() { if (mode !== 'focus') { sel = null; return; } sel = null; mode = 'sys'; body.classList.remove('focus'); $('panel').hidden = true; world.detail(null); world.moons.sel = null; world.moons.detail(null); cam.yaw = .3 + time * .01; cam.pitch = .6; cam.zoom = 1; G.fade = 0; }
+// 위성에서 물러나면 먼저 제 행성으로 돌아간다
+const retreat = () => sel?.host?.alive && !sel.off ? focus(sel.host) : unfocus(); $('p-close').onclick = retreat;
 // 지금 재어 본 값 한 줄. 거리와 한 해의 길이는 튕기거나 별의 무게가 바뀌면 함께 바뀐다
 const ways = x => { const c = Math.round(x * 10); return x >= 10 ? `${Math.round(x).toLocaleString()}억` : c >= 10 ? `${Math.floor(c / 10)}억${c % 10 ? ` ${c % 10}천만` : ''}` : `${(Math.round(x * 100) * 100).toLocaleString()}만`; };
 const span = y => y < 2 ? `${Math.round(y * 365.25)}일` : `${y < 20 ? y.toFixed(1) : Math.round(y).toLocaleString()}년`, times = x => x >= 100 ? (Math.round(x / 10) * 10).toLocaleString() : x >= 10 ? Math.round(x) : +x.toFixed(x < .1 ? 3 : x < 1 ? 2 : 1);
 const HOT = { blue: 20000, yellow: 5500, orange: 4500, red: 2900, binary: 5800, pulsar: 600000 };
+const far = x => x >= 10 ? `${Math.round(x).toLocaleString()}만` : x >= 1 ? `${x.toFixed(1)}만` : (Math.round(x * 100) * 100).toLocaleString(), days = d => d < 1 ? `${(d * 24).toFixed(1)}시간` : `${d < 100 ? +d.toFixed(1) : Math.round(d)}일`;
 function facts(b) {
+  if (b.host) { const M = world.moons, h = b.host; return `${h.ko}에서 ${far(M.km(h, b.d))} km, ${b.dir * ((h.d.spin ?? 1) < 0 ? -1 : 1) < 0 ? '거꾸로 ' : ''}한 바퀴 ${days(M.period(h, b))}`; }
   if (b.sun) { const T = Math.round((HOT[world.uni.type] ?? 5500) * Math.pow(b.m, .55) / 100) * 100; return `질량 ${times(b.m)}배, 밝기 ${times(b.L)}배${world.sunR > 6 * b.size() || (world.sunR < 1 && world.uni.type !== 'pulsar') ? '' : `, 표면 ${T.toLocaleString()}도`}`; }
-  const o = world.orbit(b); return `${star()}에서 ${ways(o.au * 1.496)} km, ${o.year ? `한 해 ${span(o.year)}` : '떠나는 중'}`;
+  const o = world.orbit(b); const hr = world.moons.hours(b); return `${star()}에서 ${ways(o.au * 1.496)} km, ${o.year ? `한 해 ${span(o.year)}` : '떠나는 중'}${hr ? `, 하루 ${Math.round(hr)}시간` : ''}`;
 }
 const act = (k, ic, n, c = '') => `<button data-a="${k}" class="${c}">${icon(ic)}<span>${n}</span></button>`;
 let thudT = 0; // 마지막으로 땅이 울린 때
 let ph = 0, pw = 0, owed = 0, gauge = null; // 판이 화면을 가리는 높이와 너비, 눈금을 보여 주고 있는 행성
-function openPanel(b) { fillPanel(b); $('panel').scrollTop = 0; ph = $('panel').offsetHeight; pw = $('panel').offsetWidth; }
+function openPanel(b) { fillPanel(b); $('panel').scrollTop = 0; ph = $('panel').offsetHeight; pw = $('panel').offsetWidth; body.style.setProperty('--ph', ph + 'px'); }
+const meters = (b, L) => { if (gauge !== b) $('p-meters').innerHTML = L.map(([k, n, c]) => `<div>${n}<em data-e="${k}"></em><b data-m="${k}" style="--c:${c}"></b></div>`).join(''); gauge = b; }, kin = b => b.moons?.map(m => m.ko).join() ?? '';
 function fillPanel(b) {
-  $('panel').hidden = false; $('p-name').textContent = b.ko; $('p-meters').hidden = !!b.hole || !!b.sun;
+  $('panel').hidden = false; $('p-name').textContent = b.ko; $('p-meters').hidden = !!b.hole || !!b.sun; $('p-meters').classList.toggle('m3', !!b.host); sel._k = kin(b);
+  // 거느린 위성들. 누르면 그리로 다가간다
+  $('p-moons').hidden = !b.moons?.length; $('p-moons').innerHTML = (b.moons ?? []).map((m, i) => `<button data-i="${i}" style="--c:${TINT[m.face]}">${m.ko}</button>`).join('');
+  if (b.host) { $('p-tag').textContent = facts(b); meters(b, [['heat', '온도', '#ff8a3a'], ['core', '속의 열', '#ff5a2a'], ['pull', '중력', '#9fc0ff']]); $('p-acts').innerHTML = act('pull', 'pull', '당기기') + act('push', 'push', '밀기') + act('cut', 'cut', '떼어 내기') + act('break', 'smash', '부수기', 'bad'); gaugeMoon(b); return; }
   if (b.sun) { $('p-tag').textContent = facts(b); $('p-acts').innerHTML = act('storm', 'storm', '폭풍 일으키기', 'main') + act('birth', 'orb', '행성 빚기', 'wide') + act('heavy', 'heavy', '질량 더하기', 'wide') + act('light', 'light', '질량 덜기', 'wide') + act('squash', 'crush', '블랙홀로 누르기', 'wide bad') + act('nova', 'nova', '초신성으로 터뜨리기', 'wide bad'); return; }
   if (b.hole) { $('p-tag').textContent = b.white ? '들어갈 수는 없고 나올 수만 있는 하늘의 샘' : `지금까지 ${b.ate}개의 천체를 삼켰습니다`; $('p-acts').innerHTML = b.white ? act('ride', 'white', '분출을 타고 날아가기', 'main') + act('knock', 'hole', '들어가 보기', 'wide') + act('pour', 'hot', '빛을 부어 무너뜨리기', 'wide') + act('close', 'close', '화이트홀 닫기', 'wide') : act('dive', 'hole', '뛰어들기', 'main') + act('evap', 'hot', '증발시키기', 'wide'); return; }
-  $('p-tag').textContent = facts(b); if (gauge !== b) $('p-meters').innerHTML = [['water', '물', '#4da3ff'], ['air', '대기', '#bfe0ff'], ['heat', '온도', '#ff8a3a'], ['life', '생명', '#8be05a']].map(([k, n, c]) => `<div>${n}${k === 'heat' ? '<em id="p-deg"></em>' : ''}<b data-m="${k}" style="--c:${c}"></b></div>`).join(''); gauge = b;
+  $('p-tag').textContent = facts(b); meters(b, [['water', '물', '#4da3ff'], ['air', '대기', '#bfe0ff'], ['heat', '온도', '#ff8a3a'], ['life', '생명', '#8be05a']]);
   const c = world.creature(b); $('p-acts').innerHTML = act('water', 'water', '물 붓기') + act('air', 'air', '대기 불기') + act('hot', 'hot', '데우기') + act('cold', 'cold', '식히기') + (c ? `<div id="p-life" role="group" aria-label="변신할 생물">${world.species(b).map(x => `<button data-a="body" data-sp="${x}"><img alt="" ${life.drawn(x) ? `src="${life.drawn(x)}"` : `data-p="${x}"`}><span>${CREATURES[x]}</span></button>`).join('')}</div>` : `<button class="none" data-a="body" aria-disabled="true">${icon('body')}<span>생명이 자라면 그 생물로 변신할 수 있습니다</span></button>`) + (c ? act('deep', 'deep', '원자 속까지 들어가기', 'full') : '') + act('seed', 'seed', '생명 심기') + act('moon', 'moon', '위성 달기') + act('crush', 'crush', '압축하기', 'bad') + act('smash', 'smash', '파괴하기', 'bad'); sel._c = c; owed = document.querySelectorAll('#p-life img[data-p]').length;
 }
+const gaugeSet = (k, v, t) => { const m = $('p-meters'); m.querySelector(`[data-m=${k}]`)?.style.setProperty('--v', clamp(v).toFixed(3)); if (t !== undefined) m.querySelector(`[data-e=${k}]`).textContent = t; };
+function gaugeMoon(m) { const T = (m.T ?? 100) - 273, g = (m.s?.g ?? .69 * m.r) * (m.r / (m.s?.r ?? m.r)); gaugeSet('heat', (T + 273) / 900, `${Math.round(T).toLocaleString()}°`); gaugeSet('core', .5 * Math.pow(m.q + (m.hurt ?? 0) * 6, .3)); gaugeSet('pull', Math.sqrt(g) * 1.1, `지구의 ${g < .01 ? (g * 100).toFixed(2) : Math.round(g * 100)}%`); }
+$('p-moons').onclick = e => { const m = sel?.moons?.[e.target.closest('button')?.dataset.i]; if (m) { audio.start(); audio.play('tap'); focus(m); } };
+// 위성을 당기고 민다. 행성 뒤의 거인이 빛줄기로 붙잡는다
+function tug(m, k) {
+  const h = m.host, M = world.moons; if (k === 'cut') { const p = M.cut(m); audio.play('flick'); law('hill'); toast(`${KO(name(m), '이', '가')} ${h.ko}의 곁을 떠났습니다`); return focus(p); }
+  if (k === 'break') { const p = M.cut(m, 0); focus(h); world.explode(p); p.dying = .7; audio.play('hole'); return; }
+  const near = k === 'pull', r = M.shift(m, near ? .75 : 1 / .75); audio.play(near ? 'grab' : 'flick'); v1.copy(m.pos).sub(h.pos).normalize(); fx.beam(v2.copy(h.pos).addScaledVector(v1, h.r * 1.02), m.pos, m.r * 1.6); fx.burst(m.pos, { n: 90, speed: 1.4 * m.r, life: 1.3, size: .07 * m.r, col: [1.4, .9, .4], r: m.r * 1.2, base: m.vel });
+  if (r === 'roche') toast(`${KO(name(m), '이', '가')} 로슈 한계 안으로 끌려 들어갑니다`);
+}
 $('p-acts').onclick = e => {
-  const q = e.target.closest('button'), k = q?.dataset.a, b = sel; if (!k || !b) return; audio.start();
+  const q = e.target.closest('button'), k = q?.dataset.a, b = sel; if (!k || !b) return; audio.start(); if (b.host) return tug(b, k);
   if (b.hole) { if (k === 'dive') dive(b); if (k === 'ride') rideOut(b); if (k === 'knock') knock(b); if (k === 'pour') { const h = world.turn(b); flash = 1.4; shake = 1; slowmo = .6; audio.play('burst'); audio.play('hole'); law('eardley'); focus(h); toast('화이트홀이 블랙홀로 무너졌습니다'); } if (k === 'evap' || k === 'close') { world.evaporate(b); unfocus(); } return; }
   if (b.sun) {
     if (k === 'storm') { const e = world.bodies.find(x => x.d.home) ?? world.bodies.find(x => !x.d.small); world.star.storm(e ? world.star.aimAt(e) : v1.set(1, 0, 0)); audio.play('storm'); shake = .5; }
@@ -179,7 +205,7 @@ $('p-acts').onclick = e => {
   if (k === 'hot') { m.heat += .13; near([1.5, .6, .15]); audio.play('flick'); }
   if (k === 'cold') { m.heat -= .13; b.shock *= .3; near([.6, .9, 1.5]); audio.play('flick'); }
   if (k === 'seed') { const bad = world.viable(b); near([.5, 1.4, .4]); if (bad) toast(`${bad}. 환경을 먼저 바꿔 주세요`); else if (b.d.home && !b.seeded && b.life > .5) toast('이미 생명으로 가득합니다'); else { b.seeded = true; audio.play('life'); toast('생명의 씨앗이 자라기 시작합니다'); } }
-  if (k === 'moon') { const x = world.addMoon(b); audio.play('moon'); if (x === 'roche') toast('위성이 로슈 한계 안으로 끌려 들어갑니다'); }
+  if (k === 'moon') { const x = world.addMoon(b); audio.play('moon'); if (x === 'roche') toast('위성이 로슈 한계 안으로 끌려 들어갑니다'); else openPanel(b); }
   if (k === 'smash') { const t = b; unfocus(); setTimeout(() => smash(t), 900); }
   if (k === 'crush') { const t = b; unfocus(); setTimeout(() => crush(t), 900); }
   if (k === 'deep') return descend(b);
@@ -396,7 +422,9 @@ $('u-bang').onclick = () => bigbang(born()); $('u-close').onclick = () => $('cos
 // --- 입력 ---
 const ptr = new Map(); let grab = null, seed = null, moved = 0, downT = 0, pinch = 0, stick = null, skyId = null; const joy = { x: 0, y: 0 }, keys = {};
 const aim = (x, y, out) => { ndc.set(x / W * 2 - 1, 1 - y / H * 2); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, out); };
-function pick(x, y) { let best = null, bd = 1e9; const k = room.s * H / (2 * Math.tan(camera.fov * Math.PI / 360)); for (const o of [...world.bodies, ...world.holes, ...(world.star.on ? [world.star] : [])]) { if (o.dying) continue; v1.copy(o.pos); const d = v1.distanceTo(camera.position); v1.project(camera); if (v1.z > 1) continue; const s = Math.hypot((v1.x * .5 + .5) * W - x, (-v1.y * .5 + .5) * H - y), r = Math.max(o.hole ? 30 : 27, (o.hole ? o.rs * 4 : o.r) * k / d * 1.15); if (s < r && s / r < bd) { bd = s / r; best = o; } } return best; }
+function pick(x, y) { let best = null, bd = 1e9; const k = room.s * H / (2 * Math.tan(camera.fov * Math.PI / 360)); for (const o of [...world.bodies, ...world.holes, ...(world.star.on ? [world.star] : []), ...near()]) { if (o.dying) continue; v1.copy(o.pos); const d = v1.distanceTo(camera.position); v1.project(camera); if (v1.z > 1) continue; const s = Math.hypot((v1.x * .5 + .5) * W - x, (-v1.y * .5 + .5) * H - y), r = Math.max(o.hole ? 30 : 27, (o.hole ? o.rs * 4 : o.r) * k / d * 1.15); if (s < r && s / r < bd) { bd = s / r; best = o; } } return best; }
+// 다가간 행성의 위성들. 행성 뒤로 숨은 것은 뺀다
+const near = () => { const h = mode === 'focus' && !sel.sun && !sel.hole && (sel.host ?? sel); if (!h?.moons?.length) return []; const c = camera.position; return h.moons.filter(m => { if (m.fall) return false; v2.copy(m.pos).sub(c); const l = v2.length(); v2.divideScalar(l); v3.copy(h.pos).sub(c); const t = v3.dot(v2); return t > l || t < 0 || v3.addScaledVector(v2, -t).length() > h.scale * .97; }); };
 canvas.addEventListener('pointerdown', e => {
   if (!ready) return; audio.start(); if (mode === 'bang') return skip(); if (mode === 'dive') { hasten = true; return; } try { canvas.setPointerCapture(e.pointerId); } catch { } ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; downT = performance.now();
   if (mode === 'life') { if (ptr.size > 1 && skyId !== null) { life.sky?.drop(); skyId = null; } if (ptr.size === 2 && !stick) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); return; } if (ptr.size === 1 && life.sky?.grab(e.clientX, e.clientY, W, H, life.cam)) { skyId = e.pointerId; audio.play('grab'); return; } if (!stick && e.clientX < W * .5 && e.pointerType !== 'mouse') { stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; const s = $('stick'); s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.style.opacity = 1; s.firstChild.style.transform = ''; } return; }
@@ -438,13 +466,13 @@ function tapAt(x, y) {
   if (tool === 'moon') { G.reach = 1.2; G.tb = o; const r = world.addMoon(o); audio.play('moon'); return toast(r === 'roche' ? '위성이 로슈 한계 안으로 끌려 들어갑니다' : `${o.ko}에 새 위성이 생겼습니다`); }
   if (tool === 'merge') { if (!mergeA?.alive) { mergeA = o; o.mark = 1; toast(`${KO(o.ko, '과', '와')} 합칠 행성을 누르세요`, 4000); } else if (mergeA !== o) { const [s, b] = mergeA.mass < o.mass ? [mergeA, o] : [o, mergeA]; s.pulling = b; G.reach = 2; G.tb = s; mergeA.mark = o.mark = 0; mergeA = null; setTool('hand'); audio.play('hole'); } }
 }
-function zoom(k) { if (mode === 'land' || mode === 'rise') return; if (mode === 'micro') return micro.zoom(k); if (mode === 'macro') return macro.live(10)?.playing() || macro.zoom(k); if (mode === 'sys' && k > 1 && cam.zoom * k > 1.45) return depart(true); if (mode === 'focus' && k < 1 && cam.zoom <= .43 && !sel.hole && !sel.sun && (pull += 1 - k) > .22) { pull = 0; return descend(sel); } if (mode === 'life') { if (life.zoom(k)) $('l-exit').click(); return; } cam.zoom = clamp(cam.zoom * k, mode === 'focus' ? .42 : .3, mode === 'focus' ? 2.2 : 1.9); if (mode === 'focus' && cam.zoom >= 2.2) unfocus(); }
+function zoom(k) { if (mode === 'land' || mode === 'rise') return; if (mode === 'micro') return micro.zoom(k); if (mode === 'macro') return macro.live(10)?.playing() || macro.zoom(k); if (mode === 'sys' && k > 1 && cam.zoom * k > 1.45) return depart(true); if (mode === 'focus' && k < 1 && cam.zoom <= .43 && !sel.hole && !sel.sun && !sel.host && (pull += 1 - k) > .22) { pull = 0; return descend(sel); } if (mode === 'life') { if (life.zoom(k)) $('l-exit').click(); return; } cam.zoom = clamp(cam.zoom * k, mode === 'focus' ? .42 : .3, mode === 'focus' ? 2.2 : 1.9); if (mode === 'focus' && cam.zoom >= 2.2) retreat(); }
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (ready) zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
-addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'Escape') { if (!$('codex').hidden) $('codex').hidden = true; else if (!$('cosmos').hidden) $('cosmos').hidden = true; else if (mode === 'life') $('l-exit').click(); else if (mode === 'micro') ascend(); else if (mode === 'macro') homeward(); else if (mode === 'focus') unfocus(); } if ((mode === 'micro' || mode === 'macro') && !e.repeat) { const m = mode === 'micro' ? micro : macro, k = m.out ? -1 : 1; if (['ArrowUp', 'Equal', 'NumpadAdd', 'KeyW'].includes(e.code)) m.leap(k); if (['ArrowDown', 'Minus', 'NumpadSubtract', 'KeyS'].includes(e.code)) m.leap(-k); if (e.code === 'Space' && e.target.tagName !== 'BUTTON') m.act(); } if (e.code === 'Space' && mode === 'dive') hasten = true; if (e.code === 'Space' && mode === 'sys' && e.target === body) $('b-play').click(); if (e.code === 'Space' && mode === 'life' && !e.repeat) $('l-act').click(); });
+addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'Escape') { if (!$('codex').hidden) $('codex').hidden = true; else if (!$('cosmos').hidden) $('cosmos').hidden = true; else if (mode === 'life') $('l-exit').click(); else if (mode === 'micro') ascend(); else if (mode === 'macro') homeward(); else if (mode === 'focus') retreat(); } if ((mode === 'micro' || mode === 'macro') && !e.repeat) { const m = mode === 'micro' ? micro : macro, k = m.out ? -1 : 1; if (['ArrowUp', 'Equal', 'NumpadAdd', 'KeyW'].includes(e.code)) m.leap(k); if (['ArrowDown', 'Minus', 'NumpadSubtract', 'KeyS'].includes(e.code)) m.leap(-k); if (e.code === 'Space' && e.target.tagName !== 'BUTTON') m.act(); } if (e.code === 'Space' && mode === 'dive') hasten = true; if (e.code === 'Space' && mode === 'sys' && e.target === body) $('b-play').click(); if (e.code === 'Space' && mode === 'life' && !e.repeat) $('l-act').click(); });
 addEventListener('keyup', e => { keys[e.code] = 0; if (e.code === 'Space') hasten = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; }); canvas.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('resize', resize);
 
 // --- 카메라와 거인 ---
-function camGoal() { if (mode === 'focus' && sel) { const r = sel.hole ? sel.rs * 1.55 : sel.scale * (sel.ring ? 1.25 : 1); const port = camera.aspect < 1; return { t: v2.copy(sel.pos).setY(sel.pos.y + (sel.hole ? -r * (port ? 1.6 : 0) : r * (port ? .15 : .95))), d: r * (sel.hole ? (port ? 17 : 11) : port ? 10.4 : 8) * cam.zoom, yaw: cam.yaw + (sel.hole ? 0 : Math.atan2(-sel.pos.x, -sel.pos.z)) }; } return { t: v2.set(0, camera.aspect < 1 ? 16 : 26, 0), d: sysDist() * cam.zoom, yaw: cam.yaw }; }
+function camGoal() { if (mode === 'focus' && sel) { const r = sel.hole ? sel.rs * 1.55 : sel.scale * (sel.ring ? 1.25 : 1); const port = camera.aspect < 1; return { t: v2.copy(sel.pos).setY(sel.pos.y + (sel.hole ? -r * (port ? 1.6 : 0) : sel.host ? 0 : r * (port ? .15 : .95))), d: r * (sel.hole ? (port ? 17 : 11) : port ? 10.4 : 8) * cam.zoom, yaw: cam.yaw + (sel.hole ? 0 : Math.atan2(-sel.pos.x, -sel.pos.z)) }; } return { t: v2.set(0, camera.aspect < 1 ? 16 : 26, 0), d: sysDist() * cam.zoom, yaw: cam.yaw }; }
 function camSnap() { const g = camGoal(); cam.t.copy(g.t); cam.dist = g.d; cam.y = g.yaw; cam.p = cam.pitch; }
 function moveCam(dt) {
   frame(dt);
@@ -465,7 +493,7 @@ function frame(dt) {
 }
 let lone = 1; // 별이 사라지면 거인이 하나 남은 빛이 된다
 function moveGiant(dt) {
-  const u = giant.userData.u, P = giant.userData.pose, f = mode === 'focus' && sel, bt = mode === 'bang' && seq ? seq.t : -1, key = f ? 'f' + (sel.id ?? sel.ko) : bt >= 0 && bt < BANG ? 'b' : 's', hid = ['dive', 'warp', 'land', 'rise', 'hop'].includes(mode) || (mode === 'macro' && macro.q > .3) || (bt > BANG - .75 && bt < BANG + 12.4);
+  const u = giant.userData.u, P = giant.userData.pose, f = mode === 'focus' && sel && !sel.host, bt = mode === 'bang' && seq ? seq.t : -1, key = f ? 'f' + (sel.id ?? sel.ko) : bt >= 0 && bt < BANG ? 'b' : 's', hid = ['dive', 'warp', 'land', 'rise', 'hop'].includes(mode) || (mode === 'focus' && !!sel.host) || (mode === 'macro' && macro.q > .3) || (bt > BANG - .75 && bt < BANG + 12.4);
   G.fade = hid ? damp(G.fade, 0, 5, dt) : G.key === key ? damp(G.fade, 1, key === 'b' ? 3.4 : 1.7, dt) : damp(G.fade, 0, 9, dt); if (G.key !== key && G.fade < .06) { G.key = key; G.snap = true; }
   u.uAlpha.value = G.fade; u.uFlow.value = 1 + (1 - G.fade) * 4; giant.visible = G.fade > .02; const dx = -Math.sin(cam.y), dz = -Math.cos(cam.y); let s, hr, hl;
   if (G.key === 's') { s = 58; giant.position.set(dx * 54, -40 + Math.sin(time * .5) * 1.2, dz * 54); P.bend = damp(P.bend, .42, 2, dt); P.headX = damp(P.headX, .3, 2, dt); P.legs = .5; hr = v1.set(.44 + Math.sin(time * .4) * .03, 1.03 + Math.sin(time * .7) * .04, .42); hl = v2.set(-.44, 1.07 + Math.sin(time * .6 + 1) * .04, .42 + Math.sin(time * .5) * .03); }
@@ -481,8 +509,19 @@ function moveGiant(dt) {
 // --- 이름표 ---
 // 지금 놓으면 어떤 길을 돌게 될지
 function fate(b) { if (grab.v.length() < 1) return b.ko; const w = world.fate(b, grab.v); return `${b.ko}, ${w.year < 0 ? '떠나갑니다' : w.year ? `한 해 ${span(w.year)}` : '별로 떨어집니다'}`; }
+// 행성 곁의 위성 이름. 행성 뒤로 숨거나 화면을 벗어나면 지운다
+const kids = new Map(); function sideTags() {
+  const L = mode === 'focus' && !seq && time - since > .9 ? near().filter(m => m !== sel) : []; for (const [m, e] of kids) if (!L.includes(m)) { e.remove(); kids.delete(m); }
+  for (const m of L) { let e = kids.get(m); if (!e) { e = document.createElement('span'); e.className = 'kid'; e.textContent = m.ko; $('labels').append(e); kids.set(m, e); } v1.copy(m.pos); const d = v1.distanceTo(camera.position); v1.project(camera); const r = m.scale * room.s * H / (2 * Math.tan(camera.fov * Math.PI / 360)) / d, x = (v1.x * .5 + .5) * W, y = (-v1.y * .5 + .5) * H; e.hidden = v1.z > 1 || x < 8 || x > W - (W < 800 && y < H * .46 ? 76 : 8) || y < 90 || y > H - ph + 30 && W < 800; e.style.transform = `translate(${x.toFixed(1)}px,${(y + r + 4).toFixed(1)}px) translateX(-50%)`; }
+}
+// 위성 곁에 머무는 동안 눈앞에 벌어지는 일을 법칙으로 모은다
+function beside() {
+  const M = world.moons, m = sel.host ? sel : null, b = m?.host ?? sel, t = time - since; if (m && t > 5) law('locked'); if (m && (m.q > .3 && m.plume?.visible || m.q > 2) && t > 2.5) law('tideheat'); if (m && m.d < b.r * 3.2 && t > 11) law('shine'); if (!world.uni.solar) return;
+  if (M.beat && b.id === 'jupiter' && t > 5) law('laplace'); if (b.id === 'uranus' && b.moons.length && t > 2.5) law('equator'); if (b.id === 'saturn' && M.gap && t > 4) law('division'); if (m ? m.luna && t > 9 : b.id === 'earth' && Math.abs(M.hours(b) - 24) > 1 && t > 3) law('recede');
+  const k = m && { triton: 'backward', phobos: 'sinking', enceladus: 'snow', titan: 'haze' }[m.id]; if (k && t > 3) law(k);
+}
 const tags = new Map(), spots = []; let zoneA = null; // 생명 가능 지대의 이름은 다른 이름표를 피해 앉는다
-function labels() { const show = mode === 'sys' && !seq; for (const [o, e] of tags) if (!show || o.alive === false || (o.hole && !world.holes.includes(o)) || (o.sun && !o.on)) { e.remove(); tags.delete(o); } if (!show) { $('zone').hidden = true; return; } spots.length = 0; const dark = [];
+function labels() { const show = mode === 'sys' && !seq; sideTags(); for (const [o, e] of tags) if (!show || o.alive === false || (o.hole && !world.holes.includes(o)) || (o.sun && !o.on)) { e.remove(); tags.delete(o); } if (!show) { $('zone').hidden = true; return; } spots.length = 0; const dark = [];
   for (const o of [...world.bodies, ...world.holes, ...(world.star.on ? [world.star] : [])]) { if (o.d?.small && !o.d.comet) continue; let e = tags.get(o); if (!e) { e = document.createElement('span'); $('labels').append(e); tags.set(o, e); } const tx = grab?.live && grab.b === o ? fate(o) : o.ko; if (e.textContent !== tx) e.textContent = tx; e.style.color = o.mark ? 'var(--fire)' : ''; v1.copy(o.pos); const d = v1.distanceTo(camera.position); v1.project(camera); const r = (o.hole ? o.rs * 3 : o.r) * room.s * H / (2 * Math.tan(camera.fov * Math.PI / 360)) / d; const x = (v1.x * .5 + .5) * W, y = (-v1.y * .5 + .5) * H; if (o.hole) { if (dark.some(p => Math.abs(p[0] - x) < 46 && Math.abs(p[1] - y - r) < 17)) e.textContent = ''; dark.push([x, y + r]); } spots.push([x, y + r + 12, tx.length * 7 + 6], [x, y, r + 6]); e.style.transform = `translate(${x.toFixed(1)}px,${(y + r + 4).toFixed(1)}px) translateX(-50%)`; }
   const zone = net?.zone, z = $('zone'); if (!zone) { z.hidden = true; zoneA = null; return; } const at = a => { v1.set(Math.cos(a), 0, Math.sin(a)).multiplyScalar(zone[1] * 1.04).project(camera); const x = (v1.x * .5 + .5) * W, y = (-v1.y * .5 + .5) * H, o = clamp((x - W / 2) / 60, -1, 1) * 46; return [x + o, y + (Math.abs(o) < 40 ? (v1.y < 0 ? 9 : -9) : 0)]; };
   if (zoneA === null) { let best = 1e9; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, [x, y] = at(a); let c = Math.max(0, 54 - x) * 3 + Math.max(0, x + 54 - W) * 3 + (x > W - 130 && y < H * .62 ? 60 : 0); for (const [u, w, s] of spots) { const dx = Math.max(0, s + 46 - Math.abs(u - x)), dy = Math.max(0, 20 - Math.abs(w - y)); c += dx * dy * .1; } if (c < best) { best = c; zoneA = a; } } }
@@ -503,7 +542,7 @@ export function tick(dt) {
     if (playing && mode !== 'title') { world.setTime(world.p + dt * speed); }
     if (mode === 'sys' && hinted > 0 && !grab && !seq && (hinted -= dt) <= 0) toast(touch ? '두 손가락을 오므리면 태양계 밖으로 끝없이 물러납니다' : '바퀴를 아래로 굴리면 태양계 밖으로 끝없이 물러납니다', 4200);
     if (grab?.live) { grab.b.vel.set(0, 0, 0); const P = world.predict(grab.b, grab.v), a = sling.geometry.attributes.position; a.array.set(P); a.needsUpdate = true; sling.geometry.setDrawRange(0, P.length / 3); sling.visible = grab.v.length() > 1; sling.material.uniforms.uT.value = time; }
-    slowmo = Math.max(0, slowmo - dt); world.slow = damp(world.slow, slowmo > 0 ? .16 : grab?.live ? .3 : 1, slowmo > 0 ? 14 : 4, dt);
+    slowmo = Math.max(0, slowmo - dt); world.slow = damp(world.slow, slowmo > 0 ? .16 : grab?.live ? .3 : mode === 'focus' && sel.host ? clamp(Math.PI * 2 / Math.abs(world.moons.speed(sel.host, sel)) / 40, .1) : 1, slowmo > 0 ? 14 : 4, dt); // 위성 곁에서는 한 바퀴가 40초쯤 걸리게 늦춘다
     { const D = disk.userData.u, w = clamp(1.15 - world.p * 1.15); if (mode !== 'bang') dust = w; D.uA.value = dust; D.uGap.value = clamp(world.p * 1.6 + (mode === 'bang' ? world.vis : 1) * .55); D.uT.value = time; disk.visible = dust > .01; }
     world.shade = damp(world.shade ?? 0, sel?.sun && mode === 'focus' ? 1 : 0, 2.6, dt);
     net.aim(grab?.live && !grab.b.d.small ? world.zone(grab.b) : null); net.update(dt, world);
@@ -512,7 +551,7 @@ export function tick(dt) {
     if (!life.active) moveGiant(dt); fx.update(time, dt, world.pull); labels();
     if (endT > 0 && (endT -= dt) <= 0 && world.p > end() - .1 && mode === 'sys') { $('e-text').textContent = `${world.uni.solar ? '백억 년을 함께한 태양계가 끝났습니다' : `${world.uni.star}의 시간이 끝났습니다`}. 거인의 손에는 아직 빛이 남아 있습니다. 모두 모아 터뜨리면 새 우주가 태어납니다.`; $('end').hidden = false; body.classList.add('quiet'); }
     if (mode === 'sys' && (kept -= dt) < 0) { kept = 5; keep(); }
-    if ((ui -= dt) < 0) { ui = .15; const s = world.star, k = s.gone ? 2 : s.dead ? 1 : 0; if (k !== starK) { starK = k; eraName(); } $('year').textContent = world.uni.text(world.y); if (document.activeElement !== $('t') || playing) $('t').value = world.p; for (const b of world.bodies) { if (!b.d.small && world.stray(b) > .7) law('flux'); if (b.active > .5) law('tail'); } if (world.small.lost > 7) law('belt'); if (sel?.ecl && mode === 'focus') law('eclipse'); if (sel?.tide > .008 && mode === 'focus' && G.fade > .9) law('tide'); if (sel?.sun && !sel.on) unfocus(); if (sel && !sel.hole && mode === 'focus') $('p-tag').textContent = facts(sel); if (sel && !sel.hole && !sel.sun && mode === 'focus') { $('p-deg').textContent = `${world.temp(sel).toLocaleString()}°`; const e = world.eco(sel); e.life = sel.life; for (const m of $('p-meters').querySelectorAll('b')) m.style.setProperty('--v', e[m.dataset.m].toFixed(3)); if (sel._c !== world.creature(sel)) openPanel(sel); if (sel.id === 'earth') world.detail(sel); } }
+    if ((ui -= dt) < 0) { ui = .15; const s = world.star, k = s.gone ? 2 : s.dead ? 1 : 0; if (k !== starK) { starK = k; eraName(); } $('year').textContent = world.uni.text(world.y); if (document.activeElement !== $('t') || playing) $('t').value = world.p; for (const b of world.bodies) { if (!b.d.small && world.stray(b) > .7) law('flux'); if (b.active > .5) law('tail'); } if (world.small.lost > 7) law('belt'); if (sel?.ecl && mode === 'focus') law('eclipse'); if (sel?.tide > .008 && mode === 'focus' && G.fade > .9) law('tide'); if (sel?.sun && !sel.on) unfocus(); if (sel?.off) sel.host?.alive ? focus(sel.host) : unfocus(); if (sel && !sel.hole && mode === 'focus') $('p-tag').textContent = facts(sel); if (sel && !sel.hole && !sel.sun && mode === 'focus') { beside(); if (sel.host) gaugeMoon(sel); else { const e = world.eco(sel); e.life = sel.life; for (const k in e) gaugeSet(k, e[k]); gaugeSet('heat', e.heat, `${world.temp(sel).toLocaleString()}°`); if (sel._k !== kin(sel)) openPanel(sel); if (sel._c !== world.creature(sel)) openPanel(sel); if (sel.id === 'earth') world.detail(sel); } } }
   }
   { const g = world.pair, w = mode === 'sys' || mode === 'focus' ? g.wake : 0, r = post.u.uGW.value; r.w = w ? g.power : 0; if (w) { v2.copy(g.src); const d = v2.distanceTo(camera.position); v2.project(camera); r.set(v2.x * .5 * W / H, v2.y * .5, w / (2 * Math.tan(camera.fov * Math.PI / 360) * d), g.power); } }
   if (owed && !seq) { const i = document.querySelector('#p-life img[data-p]'), u = i && life.sketch(i.dataset.p); if (u) { i.src = u; i.removeAttribute('data-p'); } if (u || !i) owed = i ? owed - 1 : 0; } // 생물 그림은 하나씩, 화면이 멎지 않게 나누어 그린다
@@ -540,7 +579,7 @@ $('go').onclick = () => { audio.start(); audio.play('life'); $('title').style.op
 async function boot() {
   body.classList.add('quiet'); if (!renderer.getContext()) throw 0; await loadBakeAssets(); sky = makeSky(renderer, LOW ? 512 : 768); sun = makeSun({ low: LOW }); disk = makeDisk(renderer); giant = await makeGiant(LOW ? { points: 26000, strands: 7000 } : {}); scene.add(sky, sun, disk, giant);
   fx = makeFx(scene, LOW ? { sparks: 7000, rocks: 200 } : {}); life = makeLife(renderer); life.onpray = () => { audio.play('answer'); flash = .15; toast('거인이 기도를 들었습니다'); };
-  world = makeWorld({ renderer, scene, fx, sun, sky, on, low: LOW ? 128 : 192, hi: LOW ? 640 : 896, steps: LOW ? 60 : 84 }); world.reset(); world.setTime(0, true); net = makeNet(scene, { low: LOW }); net.on = !!save.net;
+  world = makeWorld({ renderer, scene, fx, sun, sky, on, low: LOW ? 128 : 192, hi: LOW ? 640 : 896, steps: LOW ? 60 : 84 }); world.eye = camera.position; world.reset(); world.setTime(0, true); net = makeNet(scene, { low: LOW }); net.on = !!save.net;
   post = makePost(renderer, scene, camera, LOW ? 2 : 4); buildTime(); setDisk(); resize(); camSnap(); cam.dist = sysDist() * 1.5; resume(); buildTime(); ready = true; tick(.016); draw(); $('go').disabled = false; $('go').textContent = back ? '이어서 하기' : '우주를 열기'; $('anew').hidden = !back; last = performance.now(); if (!new URLSearchParams(location.search).has('manual')) requestAnimationFrame(loop);
 }
 export const dev = { bigbang, makeUniverse, hop, swap, SOLAR, sky: () => sky, post: () => post, get seq() { return seq; }, get world() { return world; }, get net() { return net; }, crushStar, novaStar, birth, get mode() { return mode; }, get sel() { return sel; }, life: () => life, micro: () => micro, macro: () => macro, cosmos, depart, homeward, descend, ascend, zoom, focus, unfocus, become, warpTo, dive, knock, smash, tapAt, setTool, tick, draw, cam, audio, laws, camSnap, setPlaying: v => { playing = v; setPlay(); }, renderer, G, camera };

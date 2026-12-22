@@ -12,8 +12,9 @@ const v1 = V(), v2 = V(), v3 = V(), m1 = new THREE.Matrix4(), m2 = new THREE.Mat
 
 // 행성 b 에 서서 본 우주. 방향은 모두 우주의 좌표다. soon 이면 곧 달이 해를 가린다
 export function skyFrom(W, b, soon) {
+  W.moons.polish(b);
   const D = max(hypot(b.pos.x, b.pos.z), .5), sun = V(-b.pos.x / D, 0, -b.pos.z / D), a0 = atan2(sun.z, sun.x), au = W.au(D), S = W.star, dead = S.dead || !!W.era?.core, moons = [], stars = [], comets = [];
-  for (const m of b.moons) if (m.k > .4 && !m.fall) moons.push({ el: m.a - a0, r: clamp(m.r * m.k / m.d / .0923, .3, 3.4), w: pow(m.d / b.r / 2, -1.5) / .557, luna: !!m.luna, inc: m.inc, c: m.mesh.material.uniforms.uC2.value.clone(), seed: m.r * 40 });
+  for (const m of b.moons) if (m.k > .4 && !m.fall) { const s = W.moons.sight(b, m); moons.push({ el: (m.a - a0) * ((b.d.spin ?? 1) < 0 ? -1 : 1), r: clamp(s.r, .3, 3.4), w: s.w, luna: !!m.luna, eq: !m.luna && (W.uni.solar || !!b.d.gas), inc: m.inc, c: C(m.face === 'titan' ? '#d98a3c' : '#cfc9c0'), skin: m, haze: m.u.uHaze.value, melt: m.u.uMelt.value * (1 - m.u.uDry.value), seed: m.r * 40, ko: m.ko }); }
   for (const c of W.bodies) {
     if (c === b) continue; const q = c.pos.clone().sub(b.pos), d = max(q.length(), .1), R = max(c.pos.length(), 1); q.divideScalar(d); if (c.d.comet) { if (c.active > .06 || d < 14) comets.push({ a: q, b: c.pos.clone().multiplyScalar(1 + (5 + 7 * (c.active ?? 0)) / R).sub(b.pos).normalize(), k: clamp(.35 + (c.active ?? 0)) * clamp(26 / d, .25, 1.4) }); continue; }
     // 행성은 멀리서는 깜박이지 않는 별이고, 바싹 다가오면 하늘을 메운다
@@ -22,7 +23,7 @@ export function skyFrom(W, b, soon) {
   }
   const holes = W.holes.filter(h => !h.core).map(h => { const q = h.pos.clone().sub(b.pos), d = q.length(); return { dir: q.divideScalar(d), r: clamp(asin(min(.6, h.rs / d)) / MOON_R, .35, 9), white: h.white }; });
   const lit = S.lit(D), size = W.sunR / 3.4 / au, e = W.eco(b), luna = moons.find(m => m.luna) ?? moons.find(m => !m.planet); if (luna && (soon || b.ecl)) luna.soon = 1;
-  return { sun, axis: V(0, 1, 0).applyEuler(new THREE.Euler(0, 0, b.d.tilt ?? .3)).multiplyScalar((b.d.spin ?? .1) < 0 ? 1 : -1), day: DAY * clamp(pow(.16 / max(abs(b.d.spin ?? .16), .01), .55), .55, 1.5), flux: (W.au(b.R0) / au) ** 2 * lit, off: lit < .02, hole: dead, gone: S.gone, size: pow(size, .75), hot: abs(Math.log2(max(S.m, .01))) > .01 || W.e?.sr > 6 || W.e?.sr < 1.2 && W.uni.solar ? W.hot.clone() : null, moons, stars, comets, holes, aur: b.aur ?? 0, g: clamp((b.d.g ?? Math.cbrt(b.d.mass / .07)) * (b.mass / b.d.mass) * (b.d.r / b.r) ** 2 * (W.uni.twist?.gm ?? 1), .16, 4), shield: b.d.home || !!b.d.gas, gas: !!b.d.gas, temp: !b.d.gas && (b.d.home || e.water > .1) ? W.temp(b) : null, shower: W.bodies.some(c => c.d.comet && abs(c.pos.length() - D) < 12) };
+  return { sun, axis: V(0, 1, 0).applyEuler(new THREE.Euler(0, 0, b.d.tilt ?? .3)).multiplyScalar((b.d.spin ?? .1) < 0 ? 1 : -1), day: DAY * clamp(pow(.16 / max(abs(b.d.spin ?? .16), .01), .55), .55, 1.5) * clamp((W.moons.hours(b) || 24) / 24, .3, 1.3), flux: (W.au(b.R0) / au) ** 2 * lit, off: lit < .02, hole: dead, gone: S.gone, size: pow(size, .75), hot: abs(Math.log2(max(S.m, .01))) > .01 || W.e?.sr > 6 || W.e?.sr < 1.2 && W.uni.solar ? W.hot.clone() : null, moons, stars, comets, holes, aur: b.aur ?? 0, g: clamp((b.d.g ?? Math.cbrt(b.d.mass / .07)) * (b.mass / b.d.mass) * (b.d.r / b.r) ** 2 * (W.uni.twist?.gm ?? 1), .16, 4), shield: b.d.home || !!b.d.gas, gas: !!b.d.gas, temp: !b.d.gas && (b.d.home || e.water > .1) ? W.temp(b) : null, shower: W.bodies.some(c => c.d.comet && abs(c.pos.length() - D) < 12) };
 }
 // 겹친 두 원: 달이 해를 가린 넓이의 비율
 const cover = (R, r, d) => { if (d >= R + r) return 0; if (d <= r - R) return 1; if (d <= R - r) return r * r / R / R; const a = acos(clamp((d * d + R * R - r * r) / (2 * d * R), -1)), b = acos(clamp((d * d + r * r - R * R) / (2 * d * r), -1)); return (R * R * (a - sin(2 * a) / 2) + r * r * (b - sin(2 * b) / 2)) / (PI * R * R); };
@@ -82,14 +83,16 @@ export function makeHeaven({ root, env, T, sunD, K, info, sky, low, swim, fly, h
 
   // --- 달과 가까운 행성 ---
   const discs = (info?.moons ?? []).slice(0, 5).map((o, i) => {
-    const r = MOON_R * o.r, u = { ...U, uM: { value: V(0, 1, 0) }, uR0: { value: r }, uC: { value: o.c.clone().lerp(WHITE, o.planet ? .1 : .25) }, uC0: { value: o.c0 ?? C('#000') }, uC1: { value: o.c1 ?? C('#000') }, uPl: { value: o.planet ? 1 + o.gas : 0 }, uMk: { value: 1 }, uSe: { value: o.seed % 40 }, uEs: { value: 0 }, uUm: { value: max(r * 2.7, 3.2 * DEG) }, uX: { value: V(1, 0, 0) }, uY: { value: V(0, 1, 0) } }, m = { ...o, r, d: V(0, 1, 0), i: V(), sep: 9, u, full: r >= rs * .995 && !o.planet };
+    const r = MOON_R * o.r, u = { ...U, uM: { value: V(0, 1, 0) }, uR0: { value: r }, uC: { value: o.c.clone().lerp(WHITE, o.planet ? .1 : .25) }, uC0: { value: o.c0 ?? C('#000') }, uC1: { value: o.c1 ?? C('#000') }, uPl: { value: o.planet ? 1 + o.gas : 0 }, uMk: { value: 1 }, uSe: { value: o.seed % 40 }, uEs: { value: 0 }, uMap: { value: o.skin?.rt.texture ?? null }, uTx: { value: o.skin ? 1 : 0 }, uHz: { value: o.haze ?? 0 }, uMl: { value: o.melt ?? 0 }, uUm: { value: max(r * 2.7, 3.2 * DEG) }, uX: { value: V(1, 0, 0) }, uY: { value: V(0, 1, 0) } }, m = { ...o, r, d: V(0, 1, 0), i: V(), sep: 9, u, full: r >= rs * .995 && !o.planet };
     if (o.soon) m.el = -(rs + r) - 8 * TAU / (day * MONTH) * o.w; if (swim) return m;
     m.m = add(new THREE.Mesh(quad, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
       vertexShader: 'varying vec2 vP;varying vec3 vR,vU;uniform vec3 uM;uniform float uR0;void main(){vP=position.xy*1.05;' + BV('uM') + 'v.xy+=vP*tan(uR0)*800.;vec3 u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);vU=normalize(u-uM*dot(u,uM));vR=cross(vU,-uM);' + FAR + '}',
-      fragmentShader: NOISE + SKYC + /* glsl */`varying vec2 vP;varying vec3 vR,vU;uniform vec3 uM,uC,uC0,uC1,uX,uY;uniform float uR0,uMk,uSe,uEs,uUm,uPl;
+      fragmentShader: NOISE + SKYC + /* glsl */`varying vec2 vP;varying vec3 vR,vU;uniform vec3 uM,uC,uC0,uC1,uX,uY;uniform float uR0,uMk,uSe,uEs,uUm,uPl,uTx,uHz,uMl;uniform samplerCube uMap;
 float hole(vec3 p,float k){vec3 i=floor(p*k),f=fract(p*k)-.5,o=(h33(i+uSe)-.5)*.5;float h=h31(i+uSe+3.),d=length(f-o)/(.12+.2*h);return smoothstep(1.,.7,d)*-.5+smoothstep(.3,0.,abs(d-1.))*.5;}
 void main(){float r2=dot(vP,vP),r=sqrt(r2),w=fwidth(r);if(r>1.+w)discard;vec3 n=vR*vP.x+vU*vP.y-uM*sqrt(max(1.-r2,0.)),d=normalize(uM+(vR*vP.x+vU*vP.y)*tan(uR0)),q=vec3(dot(n,uX),dot(n,uY),dot(n,-uM));float l=dot(n,uD);vec3 al;
- if(uPl<.5){float a=fbm(q*4.3+uSe,5),b=fbm(q*1.35+uSe*1.7+4.+(a-.5)*.5,4),ma=smoothstep(.40,.62,b+(a-.5)*.3);vec3 z=q-normalize(vec3(.22,-.72,.62));float y=length(z),g=atan(z.x,z.y);al=uC*(.56+.6*a)*(1.-(.34+.3*a)*ma)*(1.+(hole(q,3.2)*.30+hole(q+3.,7.)*.26+hole(q+5.,13.)*.2)*(1.-.75*ma))+uC*(.3*exp(-y*5.)*(.4+pow(vn(vec3(g*4.,uSe,2.)),2.)*1.5)+.25*exp(-y*y*900.));l=smoothstep(-.02,.24,l+hole(q,5.)*.06)*(.72+.28*l);}
+ // 우주에서 보던 그 얼굴. 행성을 보는 쪽(-x)이 늘 이쪽을 향한다
+ if(uTx>.5){vec3 s=normalize(q+vec3(dot(uD,uX),dot(uD,uY),dot(uD,-uM))*.03);vec4 t=textureCube(uMap,vec3(-q.z,q.y,q.x));float lv=mix(.02,1.02,uMl),ld=uMl>.01?smoothstep(lv-.03,lv+.02,t.a):1.;al=mix(mix(vec3(.03,.10,.16),t.rgb*1.2,ld),uC,uHz);l=smoothstep(-.02,.24,l+(t.a-textureCube(uMap,vec3(-s.z,s.y,s.x)).a)*2.2*(1.-uHz))*(.74+.26*l);}
+ else if(uPl<.5){float a=fbm(q*4.3+uSe,5),b=fbm(q*1.35+uSe*1.7+4.+(a-.5)*.5,4),ma=smoothstep(.40,.62,b+(a-.5)*.3);vec3 z=q-normalize(vec3(.22,-.72,.62));float y=length(z),g=atan(z.x,z.y);al=uC*(.56+.6*a)*(1.-(.34+.3*a)*ma)*(1.+(hole(q,3.2)*.30+hole(q+3.,7.)*.26+hole(q+5.,13.)*.2)*(1.-.75*ma))+uC*(.3*exp(-y*5.)*(.4+pow(vn(vec3(g*4.,uSe,2.)),2.)*1.5)+.25*exp(-y*y*900.));l=smoothstep(-.02,.24,l+hole(q,5.)*.06)*(.72+.28*l);}
  else{float a=uPl>1.5?fbm(vec3(q.x*1.2,q.y*7.+fbm(q*3.,3)*1.2,q.z*1.2+uSe),4):fbm(q*2.4+uSe,5);al=mix(uC0,mix(uC1,uC,smoothstep(.45,.7,a)),smoothstep(.3,.55,a));l=smoothstep(-.12,1.,l)*1.25;}
  vec3 c=al*(l*uMk+uEs);
  // 행성의 그림자 속으로 들면 노을빛만 남아 붉어진다
@@ -152,9 +155,9 @@ void main(){vP=position;float i=position.z,a=(position.x-.5)*(i>2.5?2.4:3.6)+.1*
   H.update = (dt, L) => {
     if (!H.hold) flow(dt); if (!H.hold || !H.set) { frame(); if (info) sunD.copy(s0).applyMatrix4(R).normalize(); } const h = sunD.y;
     let q = 1, glow = 0, gm = null; for (const m of discs) {
-      if (m.planet) m.i.copy(m.dir); else m.i.copy(s0).multiplyScalar(cos(m.el)).addScaledVector(t0, sin(m.el)).addScaledVector(v1.set(0, 1, 0), tan(m.inc ?? 0) * sin(m.el)).normalize(); m.d.copy(m.i).applyMatrix4(R); m.sep = acos(clamp(m.i.dot(s0), -1)); const f = cover(rs, m.r, m.sep); q *= 1 - f; m.f = f;
+      if (m.planet) m.i.copy(m.dir); else if (m.eq) m.i.copy(e1).multiplyScalar(cos(m.el)).addScaledVector(e2, sin(m.el)).addScaledVector(A, tan(m.inc ?? 0) * sin(m.el)).normalize(); else m.i.copy(s0).multiplyScalar(cos(m.el)).addScaledVector(t0, sin(m.el)).addScaledVector(v1.set(0, 1, 0), tan(m.inc ?? 0) * sin(m.el)).normalize(); m.d.copy(m.i).applyMatrix4(R); m.sep = acos(clamp(m.i.dot(s0), -1)); const f = cover(rs, m.r, m.sep); q *= 1 - f; m.f = f;
       const far = PI - m.sep, um = m.planet ? 1 : lerp(.05, 1, st(m.u.uUm.value * .8 - m.r * .4, m.u.uUm.value + m.r * .8, far)), ph = (1 - m.i.dot(s0)) / 2, k = ph * min(1.6, m.r / MOON_R) * um * st(-.03, .16, m.d.y); m.um = um; if (k > glow) { glow = k; gm = m; }
-      const u = m.u; u.uM.value.copy(m.d); ey.set(0, 1, 0).applyMatrix4(R).addScaledVector(m.d, -ey.dot(m.d)).normalize(); u.uY.value.copy(ey); u.uX.value.crossVectors(ey, v1.copy(m.d).negate()); m.ph = ph;
+      const u = m.u; u.uM.value.copy(m.d); if (m.skin) { ey.copy(pole); u.uMap.value = m.skin.rt.texture; } else ey.set(0, 1, 0).applyMatrix4(R); ey.addScaledVector(m.d, -ey.dot(m.d)).normalize(); u.uY.value.copy(ey); u.uX.value.crossVectors(ey, v1.copy(m.d).negate()); m.ph = ph;
     }
     const low1 = st(0, .28, h), hi = st(.32, .8, h), up = st(-.02, .3, h), ni = off ? 1 : st(.03, -.27, h), D = off ? 0 : st(-.035, .17, h), day1 = off ? .02 : st(-.24, .26, h), tot = off ? 0 : st(.04, 0, q) * st(-.08, .02, h), dim = pow(q, .5);
     Object.assign(H, { night: ni, tot, q, day: D, moonlit: glow, gm, low: h > -.06 && h < .1 && !off && air > .3 && !swim });
@@ -173,7 +176,7 @@ void main(){vP=position;float i=position.z,a=(position.x-.5)*(i>2.5?2.4:3.6)+.1*
     if (ms) { ms.t += dt; if (ms.t > ms.T) { ms.u.uK.value = 0; if ((ms.next -= dt * (info.shower ? 7 : 1)) < 0 && ni > .6 && L?.cam) { ms.next = 4 + random() * 9; ms.t = 0; ms.T = .5 + random() * .5; L.cam.getWorldDirection(v1); const a = atan2(v1.z, v1.x) + (random() - .5) * .8, y = .18 + random() * .5, b = a + (random() - .5) * .9; ms.u.uA.value.set(cos(a), y + .16, sin(a)).normalize(); ms.u.uB.value.set(cos(b), y - .1 - random() * .12, sin(b)).normalize(); H.seen.add('meteor'); } } else { ms.u.uP.value = ms.t / ms.T; ms.u.uK.value = min(1, (ms.T - ms.t) * 6) * min(1, ms.t * 14) * (.5 + .6 * random()); } }
     if (cl) { cl.uCl.value = env.clouds * (1 - .55 * ni) * (1 - .3 * tot); cl.uMl.value.setRGB(.05, .075, .135).multiplyScalar(glow * ni); if (gm) cl.uMd.value.copy(gm.d); }
     // 달과 해가 바다를 당긴 높이
-    H.tide = 0; if (!H.hold) for (const m of discs) if (!m.planet) H.tide += (1.5 * m.d.y ** 2 - .5) * min(1.5, (m.r / MOON_R) ** 2); if (!off && !H.hold) H.tide += .46 * (1.5 * h * h - .5);
+    H.tide = 0; if (!H.hold) for (const m of discs) if (!m.planet) H.tide += (1.5 * m.d.y ** 2 - .5) * min(2, (m.r / MOON_R) ** 3); if (!off && !H.hold) H.tide += .46 * (1.5 * h * h - .5);
     H.dusky = h < -.1; H.set = 1; if (L) light(L, { h, D, ni, day1, tot, pw, glow, gm, sc });
   };
   // 땅에 닿는 빛. 해가 지면 달이, 달도 없으면 지평선의 거인이 비춘다

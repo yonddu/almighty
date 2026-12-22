@@ -85,10 +85,10 @@ void main(){vec3 rd=normalize(vW-cameraPosition),oc=cameraPosition-uCenter;float
  if(uAur>.001){float la=abs(dot(n,uRingN)),k=vn(vec3(n.xz*15.,uTime*.4)),r=vn(vec3(n.xz*60.,uTime*1.3));c+=mix(vec3(.05,1.15,.45),vec3(.8,.12,.9),smoothstep(.05,.5,x))*exp(-pow((la-.87)/.085,2.))*smoothstep(0.,.06,x)*exp(-x*3.4)*k*(.35+r)*(1.15-day*.7)*uAur*2.1;}
  gl_FragColor=vec4(c,1.);}`;
 
-const RF = NOISE + SHADE + /* glsl */`varying vec3 vD,vW;uniform vec3 uCenter,uSun,uSunCol,uRC;uniform float uRadius,uAlpha,uIn,uOut,uTime,uDense;
+const RF = NOISE + SHADE + /* glsl */`varying vec3 vD,vW;uniform vec3 uCenter,uSun,uSunCol,uRC;uniform float uRadius,uAlpha,uIn,uOut,uTime,uDense,uGap;
 void main(){float r=length(vD.xz),x=(r-uIn)/(uOut-uIn);if(x<0.||x>1.)discard;
  float b=vn(vec3(r*16.,1.,2.))*.5+vn(vec3(r*61.,4.,2.))*.32+vn(vec3(r*190.,9.,2.))*.18;
- float gap=1.-.94*smoothstep(.02,.008,abs(x-.62))-.6*smoothstep(.008,.003,abs(x-.86));
+ float gap=1.-.94*smoothstep(.02,.008,abs(x-.62)/max(uGap,.01))-.6*smoothstep(.008,.003,abs(x-.86));
  float a=smoothstep(0.,.06,x)*smoothstep(1.,.97,x)*mix(.12,1.,smoothstep(.12,.3,x))*(.28+1.05*b)*gap;
  vec3 L=normalize(uSun-vW),oc=vW-uCenter;float q=dot(oc,L);float cl=length(oc-L*q)/uRadius;
  float sh=q<0.?smoothstep(.95,1.04,cl):1.;
@@ -116,17 +116,18 @@ export function planetMaterial(o) {
   for (const k in num) u[k] = { value: o[k] ?? num[k] };
   return new THREE.ShaderMaterial({ uniforms: u, vertexShader: V, fragmentShader: FRAG });
 }
-export function makePlanet(o) {
-  const g = new THREE.Group(), mat = planetMaterial(o), ball = new THREE.Mesh(geo[0], mat);
-  const u = mat.uniforms;
+export function makeAir(u) {
   const air = new THREE.Mesh(geo[1], new THREE.ShaderMaterial({ vertexShader: AV, fragmentShader: AF, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uCenter: u.uCenter, uSun: u.uSun, uSunCol: u.uSunCol, uAtmC: u.uAtmC, uRadius: u.uRadius, uAtm: u.uAtm, uRingN: u.uRingN, uAur: u.uAur, uTime: T, uFront: SUN.front } }));
-  air.renderOrder = 9; g.add(ball, air); g.userData = { ball, air, u, mat };
+    uniforms: { uCenter: u.uCenter, uSun: u.uSun, uSunCol: u.uSunCol, uAtmC: u.uAtmC, uRadius: u.uRadius, uAtm: u.uAtm, uRingN: u.uRingN, uAur: u.uAur, uTime: T, uFront: SUN.front } })); air.renderOrder = 9; return air;
+}
+export function makePlanet(o) {
+  const g = new THREE.Group(), mat = o.mat ?? planetMaterial(o), ball = new THREE.Mesh(o.geo ?? geo[0], mat), u = mat.uniforms, air = makeAir(u);
+  g.add(ball, air); g.userData = { ball, air, u, mat };
   return g;
 }
 export function makeRing(u, { color = '#d8c4a0', inner = 1.3, outer = 2.3, alpha = 1, dense = 1 } = {}) {
   const q = new THREE.RingGeometry(inner, outer, 160, 1); q.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(q, new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: RF, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { uCenter: u.uCenter, uRadius: u.uRadius, uSun: u.uSun, uSunCol: u.uSunCol, uOcc: u.uOcc, uSunR: SUN.r, uFront: SUN.front, uRC: { value: col(color) }, uAlpha: { value: alpha }, uIn: { value: inner }, uOut: { value: outer }, uTime: T, uDense: { value: dense } } }));
+    uniforms: { uCenter: u.uCenter, uRadius: u.uRadius, uSun: u.uSun, uSunCol: u.uSunCol, uOcc: u.uOcc, uSunR: SUN.r, uFront: SUN.front, uRC: { value: col(color) }, uAlpha: { value: alpha }, uIn: { value: inner }, uOut: { value: outer }, uTime: T, uDense: { value: dense }, uGap: { value: 1 } } }));
   m.renderOrder = 10; return m;
 }
