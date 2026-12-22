@@ -52,6 +52,8 @@ export function makeAudio() {
     life: t => { [330, 440, 554, 659].forEach((f, i) => bell(f, t + i * .16, .08)); }, answer: t => { [392, 494, 587, 784].forEach((f, i) => bell(f, t + i * .09, .1)); }, tap: t => osc('sine', 660, 520, t, .08, .07), roar: t => { osc('sawtooth', 92, 38, t, 1.7, .5); osc('sawtooth', 131, 52, t, 1.5, .3); nz(700, 120, t, 1.7, .8, 2); }, song: t => { [[150, 420, 0, 1.5], [420, 190, 1.3, 1.9], [230, 330, 2.6, 1.4]].forEach(([a, b, d, l]) => { osc('sine', a, b, t + d, l, .22, verb); osc('sine', a * 2.01, b * 2.01, t + d, l, .06, verb); osc('sine', a, b, t + d, l, .1); }); }, dash: t => nz(300, 2200, t, .6, .4, 1.5, 'bandpass'), crush: t => { osc('sawtooth', 30, 420, t, 2.6, .2); osc('sine', 90, 24, t, 2.7, .7); nz(120, 5000, t, 2.6, .5, 3, 'bandpass'); }, crunch: t => { osc('sawtooth', 28, 700, t, 3.5, .22); osc('sine', 60, 1400, t, 3.5, .3); nz(90, 9000, t, 3.5, .7, 2, 'bandpass'); }, bang: t => { nz(9000, 40, t, 7, 1.5); nz(1200, 30, t, 9, 1.1); osc('sine', 150, 18, t, 5, 1.2); osc('sawtooth', 60, 20, t, 6, .4); [110, 165, 220, 277, 330, 440].forEach((f, i) => bell(f, t + 8 + i * .35, .09)); }, moon: t => { bell(660, t, .12); nz(900, 3000, t, .6, .12, 2, 'bandpass'); },
   };
   A.tone = i => { if (ready && A.music) { bell(165 * Math.pow(2, Math.floor(i / 5) * .5 + [0, 2, 4, 7, 9][i % 5] / 12), ac.currentTime + .02, .12); nz(300 + i * 160, 1600 + i * 500, ac.currentTime + .01, .9, .1, 3, 'bandpass'); } };
+  // 무거운 발걸음이 땅을 울리는 소리
+  A.thud = v => { if (!ready || !A.music) return; const t = ac.currentTime + .01; osc('sine', 74, 30, t, .3, .62 * v); nz(420, 60, t, .24, .3 * v); };
   A.play = (n, at) => { if (ready && A.music) S[n]?.(at ?? ac.currentTime + .01); };
   return A;
 }

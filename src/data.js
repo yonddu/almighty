@@ -1,13 +1,13 @@
 // 게임의 모든 수치와 문장. 연대는 억 년 단위, 과거는 음수.
 export const PLANETS = [
-  { id: 'mercury', ko: '수성', kind: 0, R: 8, r: .45, au: .39, mass: .02, spin: .05, c: ['#3b3330', '#6d6058', '#a89a8c'], sea: '#0c2433', veg: '#6b4a7a', atm: '#c8b0ff', relief: .16, eco: { heat: .8, water: 0, air: 0, cloud: 0 }, creature: 'crystal', tag: '낮은 430도, 밤은 영하 180도' },
-  { id: 'venus', ko: '금성', kind: 1, R: 11, r: .78, au: .72, mass: .06, spin: -.03, c: ['#6b3a18', '#a5662c', '#d3a05a'], sea: '#1b3a30', veg: '#7a2f4d', atm: '#ffcf87', relief: .08, tint: 1, eco: { heat: .9, water: 0, air: 1, cloud: 1.15 }, creature: 'jelly', tag: '이산화탄소 구름에 갇힌 온실' },
-  { id: 'earth', ko: '지구', home: true, kind: 2, R: 15, r: .88, au: 1, mass: .07, spin: .16, c: ['#4a3a20', '#7a5c34', '#8d8378'], sea: '#021a3a', veg: '#16330f', atm: '#4d92ff', relief: .12, eco: { heat: .5, water: .67, air: 1, cloud: .62 }, creature: 'human', moons: 1, tag: '우리가 아는 유일한 생명의 별' },
-  { id: 'mars', ko: '화성', kind: 3, R: 19, r: .6, au: 1.52, mass: .03, spin: .15, c: ['#5a2a14', '#a14e24', '#cf8a55'], sea: '#0b2c3a', veg: '#4a5a1c', atm: '#ffb38a', relief: .14, eco: { heat: .24, water: .08, air: .18, cloud: .12 }, creature: 'strider', moons: 2, tag: '말라붙은 강바닥의 행성' },
-  { id: 'jupiter', ko: '목성', kind: 4, R: 27, r: 2.1, au: 5.2, mass: .6, spin: .34, gas: 1, c: ['#5a321c', '#b98a5c', '#eadfcb'], sea: '#a03a1c', atm: '#e0b080', eco: { heat: .22, water: .5, air: 1, cloud: .5 }, creature: 'whale', moons: 4, tag: '지구 1,300개가 들어가는 폭풍' },
-  { id: 'saturn', ko: '토성', kind: 5, R: 36, r: 1.7, au: 9.58, mass: .3, spin: .32, gas: 1, tilt: .46, c: ['#8a6f49', '#cdb07c', '#eadcb8'], sea: '#c9a060', atm: '#e8cf9a', eco: { heat: .17, water: .4, air: 1, cloud: .4 }, creature: 'ray', moons: 2, ring: { color: '#d8c4a0' }, tag: '물에 뜰 만큼 가벼운 고리의 주인' },
-  { id: 'uranus', ko: '천왕성', kind: 6, R: 44, r: 1.2, au: 19.2, mass: .14, spin: -.22, gas: 1, tilt: 1.7, c: ['#4f9fa8', '#8fd0d4', '#c4eef0'], sea: '#d8ffff', atm: '#8fe6ee', eco: { heat: .1, water: .6, air: 1, cloud: .3 }, creature: 'diamond', moons: 1, ring: { color: '#7f9aa0', dense: .16 }, tag: '옆으로 누워 도는 얼음 거인' },
-  { id: 'neptune', ko: '해왕성', kind: 7, R: 51, r: 1.15, au: 30, mass: .15, spin: .23, gas: 1, tilt: .49, c: ['#12308a', '#2b5fd0', '#86b4ff'], sea: '#081848', atm: '#5a8cff', eco: { heat: .08, water: .6, air: 1, cloud: .3 }, creature: 'squid', moons: 1, tag: '초음속 바람이 부는 마지막 행성' },
+  { id: 'mercury', ko: '수성', kind: 0, R: 8, r: .45, au: .39, mass: .02, g: 0.38, spin: .05, c: ['#3b3330', '#6d6058', '#a89a8c'], sea: '#0c2433', veg: '#6b4a7a', atm: '#c8b0ff', relief: .16, eco: { heat: .8, water: 0, air: 0, cloud: 0 }, creature: 'crystal', tag: '낮은 430도, 밤은 영하 180도' },
+  { id: 'venus', ko: '금성', kind: 1, R: 11, r: .78, au: .72, mass: .06, g: 0.91, spin: -.03, c: ['#6b3a18', '#a5662c', '#d3a05a'], sea: '#1b3a30', veg: '#7a2f4d', atm: '#ffcf87', relief: .08, tint: 1, eco: { heat: .9, water: 0, air: 1, cloud: 1.15 }, creature: 'jelly', tag: '이산화탄소 구름에 갇힌 온실' },
+  { id: 'earth', ko: '지구', home: true, kind: 2, R: 15, r: .88, au: 1, mass: .07, g: 1, spin: .16, c: ['#4a3a20', '#7a5c34', '#8d8378'], sea: '#021a3a', veg: '#16330f', atm: '#4d92ff', relief: .12, eco: { heat: .5, water: .67, air: 1, cloud: .62 }, creature: 'human', moons: 1, tag: '우리가 아는 유일한 생명의 별' },
+  { id: 'mars', ko: '화성', kind: 3, R: 19, r: .6, au: 1.52, mass: .03, g: 0.38, spin: .15, c: ['#5a2a14', '#a14e24', '#cf8a55'], sea: '#0b2c3a', veg: '#4a5a1c', atm: '#ffb38a', relief: .14, eco: { heat: .24, water: .08, air: .18, cloud: .12 }, creature: 'strider', moons: 2, tag: '말라붙은 강바닥의 행성' },
+  { id: 'jupiter', ko: '목성', kind: 4, R: 27, r: 2.1, au: 5.2, mass: .6, g: 2.53, spin: .34, gas: 1, c: ['#5a321c', '#b98a5c', '#eadfcb'], sea: '#a03a1c', atm: '#e0b080', eco: { heat: .22, water: .5, air: 1, cloud: .5 }, creature: 'whale', moons: 4, tag: '지구 1,300개가 들어가는 폭풍' },
+  { id: 'saturn', ko: '토성', kind: 5, R: 36, r: 1.7, au: 9.58, mass: .3, g: 1.07, spin: .32, gas: 1, tilt: .46, c: ['#8a6f49', '#cdb07c', '#eadcb8'], sea: '#c9a060', atm: '#e8cf9a', eco: { heat: .17, water: .4, air: 1, cloud: .4 }, creature: 'ray', moons: 2, ring: { color: '#d8c4a0' }, tag: '물에 뜰 만큼 가벼운 고리의 주인' },
+  { id: 'uranus', ko: '천왕성', kind: 6, R: 44, r: 1.2, au: 19.2, mass: .14, g: 0.89, spin: -.22, gas: 1, tilt: 1.7, c: ['#4f9fa8', '#8fd0d4', '#c4eef0'], sea: '#d8ffff', atm: '#8fe6ee', eco: { heat: .1, water: .6, air: 1, cloud: .3 }, creature: 'diamond', moons: 1, ring: { color: '#7f9aa0', dense: .16 }, tag: '옆으로 누워 도는 얼음 거인' },
+  { id: 'neptune', ko: '해왕성', kind: 7, R: 51, r: 1.15, au: 30, mass: .15, g: 1.14, spin: .23, gas: 1, tilt: .49, c: ['#12308a', '#2b5fd0', '#86b4ff'], sea: '#081848', atm: '#5a8cff', eco: { heat: .08, water: .6, air: 1, cloud: .3 }, creature: 'squid', moons: 1, tag: '초음속 바람이 부는 마지막 행성' },
 ];
 export const CREATURES = {
   microbe: '첫 세포', trilobite: '삼엽충', tetrapod: '틱타알릭', sauropod: '용각류 공룡', mammoth: '매머드', human: '사람', heir: '초대륙의 후손',
@@ -67,6 +67,10 @@ export const LAWS = {
   phase: ['달의 위상', '달은 늘 절반만 햇빛을 받습니다. 행성을 도는 동안 그 절반이 다른 쪽에서 보여 초승달에서 보름달로 차고 기웁니다.'],
   dusk: ['노을', '공기는 푸른빛을 사방으로 흩고 붉은빛은 덜 흩습니다. 해가 낮으면 빛이 두꺼운 공기를 지나며 붉은빛만 남습니다. 먼지가 많은 화성에서는 거꾸로 지는 해의 둘레가 푸릅니다.'],
   meteor: ['별똥별', '모래알만 한 부스러기가 초속 수십 킬로미터로 대기에 뛰어들며 공기를 달궈 빛납니다. 혜성이 흘린 먼지 띠를 지날 때는 비처럼 쏟아집니다.'],
+  thermal: ['상승 기류', '햇볕에 데워진 땅은 그 위의 공기를 덥히고, 가벼워진 공기는 기둥처럼 솟습니다. 독수리와 익룡은 그 안을 맴돌며 날갯짓 없이 높이 오릅니다.'],
+  energy: ['에너지 보존', '높이를 내주면 빠르기를 얻고, 빠르기를 내주면 높이를 얻습니다. 내리꽂는 독수리가 빨라지는 것도, 태양에 다가간 혜성이 빨라지는 것도 같은 까닭입니다.'],
+  gravity: ['표면 중력', '행성이 당기는 힘은 무거울수록 세고 클수록 약합니다. 화성에서는 지구의 38%라, 같은 힘으로 뛰어도 2.6배 높이 올라 2.6배 오래 떠 있습니다.'],
+  airless: ['공기 없는 땅', '수성과 달에는 바람도 비도 없어 한번 남은 발자국이 수백만 년을 갑니다. 튄 먼지도 떠다니지 않고 포물선을 그리며 바로 떨어집니다.'],
   hill: ['힐 권', '행성이 위성을 붙잡아 둘 수 있는 거리에는 끝이 있습니다. 더 무거운 것이 가까이 지나가면 그 거리가 줄어 위성을 놓칩니다.'],
   assist: ['중력 도움', '움직이는 행성 곁을 스치면 그 운동량을 조금 얻어 빨라집니다. 보이저호도 이렇게 태양계를 벗어났습니다.'],
   belt: ['소행성대', '목성의 중력이 흔들어 끝내 행성으로 뭉치지 못한 돌들입니다. 다 모아도 달 질량의 3%쯤입니다.'],

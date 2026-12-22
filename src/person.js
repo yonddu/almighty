@@ -97,11 +97,11 @@ export function makePerson({ mat, cold = 0 }) {
   // --- 몸짓 ---
   // 걸음의 빠르기는 나아간 거리에서 얻어 발이 미끄러지지 않는다. 다리를 벌린 만큼 골반이 내려앉는다
   let pray = 0, pw = 0, q = random() * 6, t0 = null, gl = 0, gx = 0, gy = 0, gt = 0, tilt = 0;
-  return { g, m: [], r: .4, cd: 3.7, ch: 1.35, v: 2.6, pray: v => pray = v, anim(t, v, c) {
+  const air = [0, 0]; return { g, m: [], feet: [ll[2], rl[2]], sole: [.075, .15, 3], r: .4, cd: 3.7, ch: 1.35, v: 2.6, pray: v => pray = v, anim(t, v, c) {
     const dt = t0 === null ? 0 : max(0, min(.1, t - t0)), w0 = c?.nod ?? 0, si = c?.sit ?? 0; t0 = t; v = max(0, v);
     const go = st(0, .16, v), A = go * (.2 + .33 * min(v, 1.25)), run = st(.95, 1.25, v), L = max(.25, 3.55 * sin(A)); q += dt * PI * 2 * 2.6 * v / L; const sq = sin(q), drop = .88 * (1 - cos(A * sq)) * .8;
     pw += ((pray ? 1 : 0) - pw) * min(1, dt * 4); const w = pw * (1 - min(v, 1)), rx = [];
-    for (const [l, p] of [[ll, 0], [rl, PI]]) { const h = -sin(q + p) * A - 1.42 * si, up = max(0, cos(q + p)), k = go * (.1 + up * (.5 + .55 * min(v, 1.2)) + .16 * max(0, sin(q + p - .5))) + 1.36 * si; l[0].rotation.x = h; l[0].position.y = HIP - drop - .45 * si; l[1].rotation.x = k; l[2].rotation.x = max(-.75, min(.6, -(h + k) * .82 + go * .34 * up)); rx.push(h); }
+    for (const [l, p, n] of [[ll, 0, 0], [rl, PI, 1]]) { const h = -sin(q + p) * A - 1.42 * si, up = max(0, cos(q + p)), a = up > 0; if (air[n] && !a && go > .5) c?.steps?.push(l[2]); air[n] = a; const k = go * (.1 + up * (.5 + .55 * min(v, 1.2)) + .16 * max(0, sin(q + p - .5))) + 1.36 * si; l[0].rotation.x = h; l[0].position.y = HIP - drop - .45 * si; l[1].rotation.x = k; l[2].rotation.x = max(-.75, min(.6, -(h + k) * .82 + go * .34 * up)); rx.push(h); }
     // 옷자락의 앞은 앞선 다리를, 뒤는 뒤진 다리를 따른다
     sf.rotation.x = min(rx[0], rx[1]) * .92; sb.rotation.x = lerp(max(rx[0], rx[1]) * .92, -.5, si); sf.position.y = sb.position.y = HIP - drop - .45 * si;
     const br = sin(t * 1.5), tw = sq * .1 * go;

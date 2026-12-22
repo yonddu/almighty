@@ -69,7 +69,7 @@ p{margin:0}
 #p-life{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;margin:0 -16px;padding:0 16px}
 #p-life::-webkit-scrollbar{display:none}
 #p-acts #p-life button{flex:none;width:112px;min-height:0;padding:0;overflow:hidden;display:block;background:var(--fire);color:#1b0f02;font-size:14px}
-#p-life img{display:block;width:112px;height:76px;object-fit:cover}
+#p-life img{display:block;width:112px;height:76px;object-fit:cover;background:#0c1322;transition:opacity .3s}#p-life img[data-p]{opacity:.6}
 #p-life span{display:block;padding:4px 4px 6px;white-space:nowrap}
 #p-acts .bad{color:#ffb199}
 
