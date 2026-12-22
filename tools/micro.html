@@ -1,0 +1,7 @@
+<!doctype html><html><body style="margin:0;background:#000;overflow:hidden"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas>
+<script type="module">
+import * as THREE from 'three'; import { makeMicro } from '../src/micro.js'; import { makePost } from '../src/gfx/post.js';
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false }); r.toneMapping = THREE.NoToneMapping; r.setPixelRatio(devicePixelRatio); r.setSize(innerWidth, innerHeight, false);
+const m = makeMicro(r, { low: true }), p = makePost(r, m.scene, m.cam, 2); m.cam.aspect = innerWidth / innerHeight; m.cam.updateProjectionMatrix(); p.size(innerWidth, innerHeight, devicePixelRatio); m.px(innerHeight * devicePixelRatio);
+window.dev = { m, p, tick: dt => { m.update(dt); p.u.uTime.value = m.T.value; }, draw: () => p.comp.render() }; const b = document.createElement('i'); b.id = 'ok'; document.body.append(b);
+</script></body></html>

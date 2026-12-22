@@ -9,9 +9,9 @@ export function makePost(renderer, scene, camera, samples) {
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples });
   const comp = new EffectComposer(renderer, rt), rp = new RenderPass(scene, camera), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .26, .55, 1);
   const fin = new ShaderPass(new THREE.ShaderMaterial({
-    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 }, uTunnel: { value: 0 }, uBang: { value: 0 }, uBT: { value: 0 }, uWhite: { value: 0 }, uFlash: { value: 0 }, uAsp: { value: 1 }, uExp: { value: 1 }, uFade: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } },
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 }, uTunnel: { value: 0 }, uBang: { value: 0 }, uBT: { value: 0 }, uWhite: { value: 0 }, uFlash: { value: 0 }, uAsp: { value: 1 }, uExp: { value: 1 }, uFade: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uVeil: { value: new THREE.Vector4(0, 0, 0, 0) } },
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: NOISE + /* glsl */`varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uBang,uBT,uTime,uWarp,uTunnel,uWhite,uFlash,uAsp,uExp,uFade;uniform vec3 uTint;
+    fragmentShader: NOISE + /* glsl */`varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uBang,uBT,uTime,uWarp,uTunnel,uWhite,uFlash,uAsp,uExp,uFade;uniform vec3 uTint;uniform vec4 uVeil;
 vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.432951)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
 vec3 streaks(vec2 p,float k){vec3 c=vec3(0.);for(int l=0;l<3;l++){float fl=float(l),n=70.+50.*fl;float r=length(p),a=(atan(p.y,p.x)/6.2831853+.5)*n;float id=floor(a);float h=h21(vec2(id,fl+3.));
  float z=fract(h*17.+uTime*(1.1+h)*.9-.32*log(r+.02));float w=smoothstep(.5,.0,abs(fract(a)-.5)*(1.4+1.5*h));
@@ -32,6 +32,7 @@ void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.),c=vUv-.5;float r2=dot(c,c);vec3 col;
  else{vec2 ca=c*r2*.011;col=vec3(texture2D(tDiffuse,vUv+ca).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-ca).b);}
  if(uBang>.001)col=mix(col,bang(p,uBT),uBang);
  if(uTunnel>.001)col=mix(col,tunnel(p),uTunnel);
+ if(uVeil.a>.001){float vk=fbm(vec3(p*2.2,uTime*.3),4);col=mix(col,uVeil.rgb*(1.9-r2*2.6)*(.45+1.1*vk),smoothstep(0.,1.,uVeil.a*1.9-(1.-vk)*.9));}
  col*=1.+uFlash*2.2;col+=uFlash*uFlash*vec3(1.1,1.02,.9)*2.2;
  col*=uTint*uExp*(1.-r2*.62);col=aces(col*1.35);
  col=mix(12.92*col,1.055*pow(max(col,1e-5),vec3(1./2.4))-.055,step(.0031308,col));

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>올마이티, 빛의 거인</title>
-<meta name="claude:search" content="빛의 거인이 되어 태양계를 가지고 노는 3D 우주 게임. 행성을 튕기고 부수고 합치며, 블랙홀과 화이트홀을 만들고 광속으로 이동하고, 행성에 생태계를 심어 그곳의 생물로 변신한다. 초기 지구부터 태양계의 멸망까지 시간을 돌리고, 끝나면 빅뱅을 일으켜 별과 행성과 법칙이 다른 새 우주를 만든다.">
+<meta name="claude:search" content="빛의 거인이 되어 태양계를 가지고 노는 3D 우주 게임. 행성을 튕기고 부수고 합치며, 블랙홀과 화이트홀을 만들고 광속으로 이동하고, 행성에 생태계를 심어 그곳의 생물로 변신한다. 지구를 계속 확대하면 물방울, 세포, 유전자, 분자, 원자, 원자핵, 쿼크를 지나 시공간의 거품까지 내려간다. 초기 지구부터 태양계의 멸망까지 시간을 돌리고, 끝나면 빅뱅을 일으켜 별과 행성과 법칙이 다른 새 우주를 만든다.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#05050a">
 <link rel="stylesheet" href="./src/style.css">
@@ -46,6 +46,13 @@
   <button id="l-act"></button>
   <div id="stick"><i></i></div>
   <p id="l-hint">왼쪽을 끌면 움직이고, 오른쪽을 끌면 둘러봅니다. 다른 생물을 누르면 그 몸으로 옮겨 가고, 두 손가락으로 오므리면 거인으로 돌아갑니다.</p>
+</section>
+
+<section id="micro" hidden>
+  <header><strong id="m-name"></strong><p id="m-size"></p></header>
+  <button id="m-exit">거인으로 돌아가기</button>
+  <nav id="m-rail" aria-label="크기 단계"></nav>
+  <footer><p id="m-hint">두 손가락으로 벌리거나 '더 작게'를 누르고 있으면 끝없이 작아집니다. 끌면 둘러봅니다.</p><p id="m-sub"></p><div><button id="m-out">더 크게</button><button id="m-act"></button><button id="m-in">더 작게</button></div></footer>
 </section>
 
 <section id="warp" hidden><strong id="w-beta"></strong><p id="w-text"></p></section>
